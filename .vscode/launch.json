@@ -1,0 +1,15 @@
+{
+  // Labbaik run configuration for VS Code.
+  // Press F5 (Run > Start Debugging) to build and launch the app
+  // on the device chosen in the bottom-right corner of VS Code.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Labbaik (debug)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "flutterMode": "debug"
+    }
+  ]
+}

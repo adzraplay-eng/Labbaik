@@ -1,0 +1,195 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:labbaik/app.dart';
+import 'package:labbaik/core/constants/app_strings.dart';
+import 'package:labbaik/core/routing/app_router.dart';
+import 'package:labbaik/core/routing/app_routes.dart';
+import 'package:labbaik/core/routing/auth_redirect.dart';
+import 'package:labbaik/core/theme/theme_providers.dart';
+import 'package:labbaik/features/authentication/domain/auth_failure.dart';
+import 'package:labbaik/features/authentication/domain/validators.dart';
+import 'package:labbaik/features/authentication/presentation/auth_providers.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'fake_auth_repository.dart';
+
+Future<GoRouter> pumpApp(WidgetTester tester, FakeAuthRepository auth) async {
+  addTearDown(auth.dispose);
+  final container = ProviderContainer(
+    overrides: [
+      useGoogleFontsProvider.overrideWithValue(false),
+      authRepositoryProvider.overrideWithValue(auth),
+    ],
+  );
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const LabbaikApp()),
+  );
+  await tester.pumpAndSettle();
+  return container.read(appRouterProvider);
+}
+
+Future<void> openProfile(WidgetTester tester) =>
+    press(tester, find.text(AppStrings.profile));
+
+Future<void> fill(WidgetTester tester, String label, String value) async {
+  final field = find.widgetWithText(TextFormField, label);
+  await tester.ensureVisible(field);
+  await tester.enterText(field, value);
+}
+
+Future<void> press(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('Rules', () {
+    test('validators', () {
+      expect(Validators.email('bukan-email'), isNotNull);
+      expect(Validators.email(' siswa@sekolah.sch.id '), isNull);
+      expect(Validators.newPassword('pendek1'), isNotNull);
+      expect(Validators.newPassword('tanpaangka'), isNotNull);
+      expect(Validators.newPassword('rahasia123'), isNull);
+      expect(Validators.name('  '), isNotNull);
+      expect(Validators.confirmPassword('a', 'b'), isNotNull);
+    });
+
+    test('guests are sent to login for protected pages only', () {
+      expect(
+        authRedirect(uri: Uri.parse('/profil'), signedIn: false),
+        '/masuk?dari=%2Fprofil',
+      );
+      expect(authRedirect(uri: Uri.parse('/ibadah'), signedIn: false), isNull);
+      expect(authRedirect(uri: Uri.parse('/profil'), signedIn: null), isNull);
+    });
+
+    test('signed-in users skip login, and odd targets are ignored', () {
+      expect(
+        authRedirect(uri: Uri.parse('/masuk?dari=/profil'), signedIn: true),
+        AppRoutes.profile,
+      );
+      expect(afterLoginLocation('https://contoh.invalid'), AppRoutes.home);
+      expect(afterLoginLocation(null), AppRoutes.home);
+    });
+
+    test('wrong password and unknown email give the same message', () {
+      expect(
+        AuthFailure.fromCode('wrong-password').message,
+        AuthFailure.fromCode('user-not-found').message,
+      );
+    });
+  });
+
+  group('Flows (with a fake server)', () {
+    testWidgets('login returns to profile, logout returns home', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()
+        ..addAccount('Aisyah', 'aisyah@contoh.id', 'rahasia123');
+      await pumpApp(tester, auth);
+      await openProfile(tester);
+      expect(find.text('Selamat datang kembali di Labbaik.'), findsOneWidget);
+
+      await fill(tester, 'Email', 'aisyah@contoh.id');
+      await fill(tester, 'Kata sandi', 'salah');
+      await press(tester, find.widgetWithText(FilledButton, 'Masuk'));
+      expect(find.text('Email atau kata sandi salah.'), findsOneWidget);
+
+      await fill(tester, 'Kata sandi', 'rahasia123');
+      await press(tester, find.widgetWithText(FilledButton, 'Masuk'));
+      expect(find.text('Aisyah'), findsOneWidget);
+
+      await press(tester, find.text('Keluar'));
+      await press(tester, find.widgetWithText(FilledButton, 'Keluar'));
+      expect(find.text(AppStrings.appName), findsOneWidget);
+      expect(auth.currentUser, isNull);
+    });
+
+    testWidgets('register checks fields, then opens the profile', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository();
+      await pumpApp(tester, auth);
+      await openProfile(tester);
+      await press(tester, find.text('Belum punya akun? Daftar'));
+
+      await press(tester, find.text('Buat akun'));
+      expect(find.text('Nama wajib diisi.'), findsOneWidget);
+      expect(auth.registerCalls, 0);
+
+      await fill(tester, 'Nama', 'Bilal');
+      await fill(tester, 'Email', 'bilal@contoh.id');
+      await fill(tester, 'Kata sandi', 'rahasia123');
+      await fill(tester, 'Ulangi kata sandi', 'rahasia123');
+      await press(tester, find.text('Buat akun'));
+
+      expect(auth.registerCalls, 1);
+      expect(find.text('Bilal'), findsOneWidget);
+      expect(find.text('Email belum terverifikasi'), findsOneWidget);
+    });
+
+    testWidgets('forgot password sends the request', (tester) async {
+      final auth = FakeAuthRepository();
+      await pumpApp(tester, auth);
+      await openProfile(tester);
+      await press(tester, find.text('Lupa kata sandi?'));
+      await fill(tester, 'Email', 'siapa@contoh.id');
+      await press(tester, find.text('Kirim tautan'));
+      expect(auth.resetEmails, ['siapa@contoh.id']);
+      expect(find.textContaining('Jika email itu terdaftar'), findsOneWidget);
+    });
+
+    testWidgets('delete account needs the right password', (tester) async {
+      final auth = FakeAuthRepository()
+        ..addAccount('Umar', 'umar@contoh.id', 'rahasia123', signedIn: true);
+      await pumpApp(tester, auth);
+      await openProfile(tester);
+
+      await press(tester, find.text('Hapus akun'));
+      await fill(tester, 'Kata sandi', 'salah');
+      await press(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      expect(
+        find.text('Kata sandi salah. Akun tidak dihapus.'),
+        findsOneWidget,
+      );
+      expect(auth.currentUser, isNotNull);
+
+      await press(tester, find.text('Hapus akun'));
+      await fill(tester, 'Kata sandi', 'rahasia123');
+      await press(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      expect(auth.currentUser, isNull);
+      expect(find.text(AppStrings.appName), findsOneWidget);
+    });
+
+    testWidgets('a saved session opens the profile directly', (tester) async {
+      final auth = FakeAuthRepository()
+        ..addAccount('Umar', 'umar@contoh.id', 'rahasia123', signedIn: true);
+      final router = await pumpApp(tester, auth);
+      router.go(AppRoutes.profile);
+      await tester.pumpAndSettle();
+      expect(find.text('Umar'), findsOneWidget);
+    });
+  });
+
+  testWidgets('without Firebase the form says so and cannot be sent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [useGoogleFontsProvider.overrideWithValue(false)],
+        child: const LabbaikApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openProfile(tester);
+    expect(find.text(AuthFailure.notConfiguredMessage), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Masuk'),
+    );
+    expect(button.onPressed, isNull);
+  });
+}
