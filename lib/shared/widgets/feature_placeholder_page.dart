@@ -7,7 +7,7 @@ import 'illustrations.dart';
 import 'pattern_banner.dart';
 import 'state_views.dart';
 
-/// A temporary page for sections whose real screens come in Phase 4 and 5.
+/// A temporary page for features whose real screens come in Phase 5 or later.
 /// It lets us test navigation now without pretending a feature exists.
 ///
 /// It already uses the final page layout: a patterned header banner in the

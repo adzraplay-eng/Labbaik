@@ -30,8 +30,15 @@ Future<GoRouter> pumpApp(WidgetTester tester, FakeAuthRepository auth) async {
   return container.read(appRouterProvider);
 }
 
-Future<void> openProfile(WidgetTester tester) =>
-    press(tester, find.text(AppStrings.profile));
+/// Taps the Profil tab in the bottom bar (the label also appears on the
+/// Profil page itself once signed in).
+Future<void> openProfile(WidgetTester tester) => press(
+  tester,
+  find.descendant(
+    of: find.byType(NavigationBar),
+    matching: find.text(AppStrings.profile),
+  ),
+);
 
 Future<void> fill(WidgetTester tester, String label, String value) async {
   final field = find.widgetWithText(TextFormField, label);
@@ -40,6 +47,10 @@ Future<void> fill(WidgetTester tester, String label, String value) async {
 }
 
 Future<void> press(WidgetTester tester, Finder finder) async {
+  // Lists only build the rows near the screen, so scroll to far-away ones.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 300);
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -109,6 +120,35 @@ void main() {
       expect(auth.currentUser, isNull);
     });
 
+    testWidgets('a guest can leave the login page with back', (tester) async {
+      await pumpApp(tester, FakeAuthRepository());
+      await openProfile(tester);
+      expect(find.text('Selamat datang kembali di Labbaik.'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.appName), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+
+    testWidgets('a signed-in user opens Profil from the bar and sees the '
+        'greeting name on Home', (tester) async {
+      final auth = FakeAuthRepository()
+        ..addAccount(
+          'Umar Faruq',
+          'umar@contoh.id',
+          'rahasia123',
+          signedIn: true,
+        );
+      await pumpApp(tester, auth);
+      expect(find.textContaining('Umar'), findsOneWidget);
+
+      await openProfile(tester);
+      expect(find.text('Umar Faruq'), findsOneWidget);
+      expect(find.text('Riwayat donasi'), findsOneWidget);
+    });
+
     testWidgets('register checks fields, then opens the profile', (
       tester,
     ) async {
@@ -158,6 +198,9 @@ void main() {
       );
       expect(auth.currentUser, isNotNull);
 
+      // Let the error message disappear so it does not cover the button.
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       await press(tester, find.text('Hapus akun'));
       await fill(tester, 'Kata sandi', 'rahasia123');
       await press(tester, find.widgetWithText(FilledButton, 'Hapus'));

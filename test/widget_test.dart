@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:labbaik/app.dart';
+import 'package:labbaik/core/constants/app_features.dart';
 import 'package:labbaik/core/constants/app_strings.dart';
 import 'package:labbaik/core/theme/app_colors.dart';
 import 'package:labbaik/core/theme/app_theme.dart';
@@ -42,27 +44,97 @@ void main() {
       expect(find.text(AppStrings.appNameArabic), findsOneWidget);
     });
 
-    testWidgets('each main section opens and can go back', (tester) async {
+    testWidgets('the bottom bar switches between the main tabs', (
+      tester,
+    ) async {
       await pumpApp(tester);
-      for (final title in [
-        AppStrings.ibadah,
-        AppStrings.sedekah,
-        AppStrings.knowledge,
-      ]) {
-        await tester.ensureVisible(find.text(title));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(title));
-        await tester.pumpAndSettle();
-        expect(
-          find.text(AppStrings.comingSoon),
-          findsOneWidget,
-          reason: '$title page should open',
-        );
+      expect(find.byType(NavigationBar), findsOneWidget);
 
-        await tester.tap(find.byType(BackButton));
+      Future<void> openTab(String label) async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(label),
+          ),
+        );
         await tester.pumpAndSettle();
-        expect(find.text(AppStrings.appName), findsOneWidget);
       }
+
+      await openTab(AppStrings.ibadah);
+      expect(find.text('Jadwal Salat'), findsOneWidget);
+      await openTab(AppStrings.sedekah);
+      expect(find.text('Sedekah untuk Palestina'), findsOneWidget);
+      expect(find.text('Masjid yang Telah Kami Bantu'), findsOneWidget);
+      await openTab(AppStrings.knowledgeShort);
+      expect(find.text('Konsultasi Islami'), findsOneWidget);
+      await openTab(AppStrings.home);
+      expect(find.text(AppStrings.appName), findsOneWidget);
+    });
+
+    testWidgets('every feature page opens and can go back', (tester) async {
+      await pumpApp(tester);
+      final tabs = {
+        AppStrings.ibadah: ibadahFeatures,
+        AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
+        AppStrings.knowledgeShort: knowledgeFeatures,
+      };
+      for (final MapEntry(key: tab, value: features) in tabs.entries) {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text(tab),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final feature in features) {
+          final tile = find.text(feature.title);
+          await tester.ensureVisible(tile);
+          await tester.pumpAndSettle();
+          await tester.tap(tile);
+          await tester.pumpAndSettle();
+          expect(
+            find.text(AppStrings.comingSoon),
+            findsOneWidget,
+            reason: '${feature.title} should open',
+          );
+          expect(find.byType(NavigationBar), findsOneWidget);
+
+          await tester.tap(find.byType(BackButton));
+          await tester.pumpAndSettle();
+          expect(find.text(feature.title), findsOneWidget);
+        }
+      }
+    });
+
+    testWidgets('home shortcuts open the feature in its own tab', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.ensureVisible(find.text('Doa Harian'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Doa Harian'));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.comingSoon), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('Jurnal Ibadah'), findsOneWidget);
+    });
+
+    testWidgets('unknown paths show the not-found page, not a crash', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [useGoogleFontsProvider.overrideWithValue(false)],
+          child: const LabbaikApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(NavigationBar));
+      GoRouter.of(context).go('/tidak-ada');
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.notFoundTitle), findsOneWidget);
     });
   });
 

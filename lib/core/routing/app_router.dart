@@ -7,24 +7,32 @@ import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
 import '../../features/home/presentation/home_page.dart';
+import '../../features/ibadah/presentation/ibadah_page.dart';
+import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/sedekah/presentation/sedekah_page.dart';
+import '../../shared/models/feature_link.dart';
 import '../../shared/widgets/feature_placeholder_page.dart';
 import '../../shared/widgets/state_views.dart';
+import '../constants/app_features.dart';
 import '../constants/app_strings.dart';
-import '../theme/app_colors.dart';
 import 'app_routes.dart';
 import 'auth_redirect.dart';
+import 'main_shell.dart';
 
-/// The app's GoRouter. It re-checks [authRedirect] whenever the user signs in
-/// or out, which is how protected routes work.
+/// The app's GoRouter.
 ///
-/// All pages are children of Home, so they always have a back button.
+/// - The five tabs live inside a shell with the bottom navigation bar.
+/// - Feature pages are children of their tab, so they keep the bar and have a
+///   back button.
+/// - Login, register and password reset are full-screen pages on top.
+///
+/// It re-checks [authRedirect] whenever the user signs in or out, which is
+/// how protected routes work.
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Listen (not watch), so the router is not rebuilt on login or logout.
   final sessionChanged = ValueNotifier(0);
   ref.listen(authStateProvider, (_, _) => sessionChanged.value++);
-
-  String child(String path) => path.substring(1);
 
   final router = GoRouter(
     initialLocation: AppRoutes.home,
@@ -37,58 +45,71 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       );
     },
     routes: [
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomePage(),
-        routes: [
-          GoRoute(
-            path: child(AppRoutes.ibadah),
-            builder: (context, state) => const FeaturePlaceholderPage(
-              title: AppStrings.ibadah,
-              icon: Icons.mosque_outlined,
-              plannedPhase: 'Fase 4',
-              tone: AppTone.mint,
-            ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: child(AppRoutes.sedekah),
-            builder: (context, state) => const FeaturePlaceholderPage(
-              title: AppStrings.sedekah,
-              icon: Icons.volunteer_activism_outlined,
-              plannedPhase: 'Fase 4',
-              tone: AppTone.rose,
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.ibadah,
+                builder: (context, state) => const IbadahPage(),
+                routes: _featureRoutes(AppRoutes.ibadah, ibadahFeatures),
+              ),
+            ],
           ),
-          GoRoute(
-            path: child(AppRoutes.knowledge),
-            builder: (context, state) => const FeaturePlaceholderPage(
-              title: AppStrings.knowledge,
-              icon: Icons.menu_book_outlined,
-              plannedPhase: 'Fase 4',
-              tone: AppTone.sand,
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.sedekah,
+                builder: (context, state) => const SedekahPage(),
+                routes: _featureRoutes(AppRoutes.sedekah, [
+                  ...sedekahPrograms,
+                  helpedMosquesFeature,
+                ]),
+              ),
+            ],
           ),
-          GoRoute(
-            path: child(AppRoutes.profile),
-            builder: (context, state) => const ProfilePage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.knowledge,
+                builder: (context, state) => const KnowledgePage(),
+                routes: _featureRoutes(AppRoutes.knowledge, knowledgeFeatures),
+              ),
+            ],
           ),
-          GoRoute(
-            path: child(AppRoutes.login),
-            builder: (context, state) => LoginPage(
-              from: state.uri.queryParameters[AppRoutes.fromParameter],
-            ),
-          ),
-          GoRoute(
-            path: child(AppRoutes.register),
-            builder: (context, state) => RegisterPage(
-              from: state.uri.queryParameters[AppRoutes.fromParameter],
-            ),
-          ),
-          GoRoute(
-            path: child(AppRoutes.forgotPassword),
-            builder: (context, state) => const ForgotPasswordPage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfilePage(),
+              ),
+            ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) =>
+            LoginPage(from: state.uri.queryParameters[AppRoutes.fromParameter]),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (context, state) => RegisterPage(
+          from: state.uri.queryParameters[AppRoutes.fromParameter],
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (context, state) => const ForgotPasswordPage(),
       ),
     ],
     // Shown for any unknown path instead of crashing.
@@ -107,3 +128,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// One "coming soon" page per feature. Phase 5 swaps each for the real screen.
+List<GoRoute> _featureRoutes(String base, List<FeatureLink> links) => [
+  for (final link in links)
+    GoRoute(
+      // '/ibadah/doa-harian' inside '/ibadah' becomes 'doa-harian'.
+      path: link.route.substring(base.length + 1),
+      builder: (context, state) => FeaturePlaceholderPage(
+        title: link.title,
+        icon: link.icon,
+        plannedPhase: link.plannedPhase,
+        tone: link.tone,
+      ),
+    ),
+];

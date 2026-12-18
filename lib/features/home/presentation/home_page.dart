@@ -2,41 +2,84 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_features.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/services/backend/backend_status.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_format.dart';
+import '../../../shared/models/feature_link.dart';
 import '../../../shared/widgets/arabic_text.dart';
+import '../../../shared/widgets/feature_tile.dart';
 import '../../../shared/widgets/illustrations.dart';
 import '../../../shared/widgets/labbaik_card.dart';
 import '../../../shared/widgets/pattern_banner.dart';
 import '../../../shared/widgets/section_header.dart';
+import '../../authentication/presentation/auth_providers.dart';
 
-/// Phase 2 home page: shows the design system and links to every main
-/// section so routing can be tested. The real Home dashboard (prayer times,
-/// Ayat and Hadith of the Day, ...) replaces the middle part in Phase 4.
+/// The Home dashboard (CLAUDE.md feature 10).
+///
+/// Phase 4 builds the layout and navigation only. Prayer times, the daily
+/// verse and hadith, and worship progress show clearly labelled "Segera"
+/// cards: nothing here is invented data.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final backendStatus = ref.watch(backendStatusProvider);
+    final name = ref.watch(authStateProvider).value?.name;
+    final firstName = (name == null || name.trim().isEmpty)
+        ? null
+        : name.trim().split(RegExp(r'\s+')).first;
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            const _GreetingHeader(),
+            _GreetingHeader(firstName: firstName),
             const SizedBox(height: AppSpacing.lg),
             const _HeroBanner(),
-            const SizedBox(height: AppSpacing.xl),
-            const SectionHeader(title: AppStrings.mainSections),
-            _SectionRow(first: _sections[0], second: _sections[1]),
+            const SizedBox(height: AppSpacing.md),
+            const _NextPrayerCard(),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Akses cepat'),
+            _QuickAccessRow(
+              links: [
+                ibadahFeatures[0],
+                ibadahFeatures[1],
+                ibadahFeatures[2],
+                ibadahFeatures[4],
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Hari ini'),
+            _TodayTile(link: knowledgeFeatures[0]),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-            _SectionRow(first: _sections[2], second: _sections[3]),
+            _TodayTile(link: knowledgeFeatures[1]),
+            const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+            FeatureTile(
+              title: 'Progres ibadah hari ini',
+              subtitle: 'Ringkasan jurnal ibadahmu',
+              icon: Icons.edit_note_outlined,
+              tone: AppTone.mint,
+              comingSoon: true,
+              onTap: () => context.go(AppRoutes.journal),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Kebaikan'),
+            FeatureTile(
+              title: AppStrings.sedekah,
+              subtitle: 'Palestina, Seribu Sehari, dan masjid',
+              icon: Icons.volunteer_activism_outlined,
+              tone: AppTone.rose,
+              onTap: () => context.go(AppRoutes.sedekah),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'Pengumuman'),
+            const LabbaikCard(child: Text('Belum ada pengumuman.')),
             const SizedBox(height: AppSpacing.lg),
             _BackendStatusLine(status: backendStatus),
           ],
@@ -48,7 +91,9 @@ class HomePage extends ConsumerWidget {
 
 /// Gold "L" avatar, greeting, and today's date, like the top of the prototype.
 class _GreetingHeader extends StatelessWidget {
-  const _GreetingHeader();
+  const _GreetingHeader({this.firstName});
+
+  final String? firstName;
 
   @override
   Widget build(BuildContext context) {
@@ -85,8 +130,13 @@ class _GreetingHeader extends StatelessWidget {
             children: [
               Text(AppStrings.greeting, style: textTheme.headlineSmall),
               Text(
-                AppDateFormat.fullDate(DateTime.now()),
+                [
+                  ?firstName,
+                  AppDateFormat.fullDate(DateTime.now()),
+                ].join(' · '),
                 style: textTheme.bodySmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -128,104 +178,117 @@ class _HeroBanner extends StatelessWidget {
   }
 }
 
-class _Section {
-  const _Section(this.title, this.subtitle, this.icon, this.route, this.tone);
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final String route;
-  final AppTone tone;
-}
-
-const _sections = [
-  _Section(
-    AppStrings.ibadah,
-    'Jadwal salat, doa, dzikir, jurnal',
-    Icons.mosque_outlined,
-    AppRoutes.ibadah,
-    AppTone.mint,
-  ),
-  _Section(
-    AppStrings.sedekah,
-    'Palestina, Seribu Sehari, Masjid',
-    Icons.volunteer_activism_outlined,
-    AppRoutes.sedekah,
-    AppTone.rose,
-  ),
-  _Section(
-    AppStrings.knowledge,
-    'Ayat, hadis, kisah nabi, PAI',
-    Icons.menu_book_outlined,
-    AppRoutes.knowledge,
-    AppTone.sand,
-  ),
-  _Section(
-    AppStrings.profile,
-    'Akun, bookmark, riwayat',
-    Icons.person_outline,
-    AppRoutes.profile,
-    AppTone.sky,
-  ),
-];
-
-/// Two section cards side by side with equal height.
-class _SectionRow extends StatelessWidget {
-  const _SectionRow({required this.first, required this.second});
-
-  final _Section first;
-  final _Section second;
+/// Next prayer and countdown. Real times need location and a calculation
+/// library (Phase 5), and invented times are forbidden, so this says so.
+class _NextPrayerCard extends StatelessWidget {
+  const _NextPrayerCard();
 
   @override
   Widget build(BuildContext context) {
-    return IntrinsicHeight(
+    final textTheme = Theme.of(context).textTheme;
+    final tone = AppTone.mint;
+    return LabbaikCard(
+      tone: tone,
+      showPattern: true,
+      onTap: () => context.go(AppRoutes.prayerTimes),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: _SectionCard(section: first)),
-          const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
-          Expanded(child: _SectionCard(section: second)),
+          Icon(Icons.schedule_outlined, color: tone.foreground, size: 32),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Waktu salat berikutnya',
+                  style: textTheme.titleSmall?.copyWith(color: tone.foreground),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Jadwal sesuai lokasimu belum aktif. '
+                  'Fitur ini dibangun di Fase 5.',
+                  style: textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: tone.foreground),
         ],
       ),
     );
   }
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.section});
+class _QuickAccessRow extends StatelessWidget {
+  const _QuickAccessRow({required this.links});
 
-  final _Section section;
+  final List<FeatureLink> links;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final tone = section.tone;
-    return LabbaikCard(
-      tone: tone,
-      showPattern: true,
-      onTap: () => context.push(section.route),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.goldLight, width: 2),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final link in links) Expanded(child: _QuickAccessItem(link: link)),
+      ],
+    );
+  }
+}
+
+class _QuickAccessItem extends StatelessWidget {
+  const _QuickAccessItem({required this.link});
+
+  final FeatureLink link;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = link.tone;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: () => context.go(link.route),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: tone.background,
+                shape: BoxShape.circle,
+                border: Border.all(color: tone.border),
+              ),
+              child: Icon(link.icon, color: tone.foreground),
             ),
-            child: Icon(section.icon, color: tone.foreground),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            section.title,
-            style: textTheme.titleSmall?.copyWith(color: tone.foreground),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(section.subtitle, style: textTheme.bodySmall),
-        ],
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              link.title,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+class _TodayTile extends StatelessWidget {
+  const _TodayTile({required this.link});
+
+  final FeatureLink link;
+
+  @override
+  Widget build(BuildContext context) {
+    return FeatureTile(
+      title: link.title,
+      subtitle: link.subtitle,
+      icon: link.icon,
+      tone: link.tone,
+      comingSoon: true,
+      onTap: () => context.go(link.route),
     );
   }
 }

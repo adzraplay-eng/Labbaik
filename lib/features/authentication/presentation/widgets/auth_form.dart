@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/routing/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/illustrations.dart';
 import '../../../../shared/widgets/labbaik_button.dart';
@@ -64,7 +66,13 @@ class _AuthFormState extends ConsumerState<AuthForm> {
     final message = available ? _error : AuthFailure.notConfiguredMessage;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        // Go back if there is a page behind this one, otherwise go home.
+        leading: BackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go(AppRoutes.home),
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.md),

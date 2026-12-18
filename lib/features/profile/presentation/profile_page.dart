@@ -6,10 +6,12 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/widgets/feature_tile.dart';
 import '../../../shared/widgets/illustrations.dart';
 import '../../../shared/widgets/labbaik_button.dart';
 import '../../../shared/widgets/labbaik_card.dart';
 import '../../../shared/widgets/pattern_banner.dart';
+import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../../authentication/domain/app_user.dart';
 import '../../authentication/domain/auth_failure.dart';
@@ -28,15 +30,16 @@ class ProfilePage extends ConsumerWidget {
     final user = session.value;
 
     return Scaffold(
-      appBar: AppBar(),
-      body: switch (session) {
-        _ when user != null => _Account(user: user),
-        _ when session.hasError => ErrorView(
-          message: 'Profil tidak bisa dimuat.',
-          onRetry: () => ref.invalidate(authStateProvider),
-        ),
-        _ => const LoadingView(),
-      },
+      body: SafeArea(
+        child: switch (session) {
+          _ when user != null => _Account(user: user),
+          _ when session.hasError => ErrorView(
+            message: 'Profil tidak bisa dimuat.',
+            onRetry: () => ref.invalidate(authStateProvider),
+          ),
+          _ => const LoadingView(),
+        },
+      ),
     );
   }
 }
@@ -178,6 +181,12 @@ class _AccountState extends ConsumerState<_Account> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
+        const SectionHeader(title: 'Akun saya'),
+        for (final (icon, title) in _upcoming) ...[
+          FeatureTile(title: title, icon: icon, comingSoon: true),
+          const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+        ],
+        const SizedBox(height: AppSpacing.sm),
         LabbaikButton(
           label: 'Keluar',
           icon: Icons.logout,
@@ -194,6 +203,15 @@ class _AccountState extends ConsumerState<_Account> {
     );
   }
 }
+
+/// Account features that arrive in later phases. They are shown, labelled
+/// "Segera", and cannot be opened yet.
+const _upcoming = [
+  (Icons.bookmark_border, 'Bookmark'),
+  (Icons.receipt_long_outlined, 'Riwayat donasi'),
+  (Icons.forum_outlined, 'Riwayat konsultasi'),
+  (Icons.notifications_none_outlined, 'Pengaturan notifikasi'),
+];
 
 /// Asks for the password and returns it, or null if the user cancels.
 class _DeleteAccountDialog extends StatefulWidget {

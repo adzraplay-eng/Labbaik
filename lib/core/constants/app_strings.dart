@@ -16,6 +16,12 @@ abstract final class AppStrings {
   static const String knowledge = 'Pengetahuan Islami';
   static const String profile = 'Profil';
 
+  /// Short label for the bottom bar, where the full name would not fit.
+  static const String knowledgeShort = 'Ilmu';
+
+  /// Small badge on features whose real screen is not built yet.
+  static const String comingSoonBadge = 'Segera';
+
   // Shared states
   static const String loading = 'Memuat...';
   static const String retry = 'Coba lagi';
