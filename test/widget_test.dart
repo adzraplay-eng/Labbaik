@@ -121,6 +121,33 @@ void main() {
       expect(find.text('Jurnal Ibadah'), findsOneWidget);
     });
 
+    testWidgets('phone back goes page, then Home, and only then leaves', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text(AppStrings.ibadah),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Doa Harian'));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.comingSoon), findsOneWidget);
+
+      // Feature page -> its tab -> Home -> (nothing left to go back to).
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Jurnal Ibadah'), findsOneWidget);
+
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.appName), findsOneWidget);
+
+      expect(await tester.binding.handlePopRoute(), isFalse);
+    });
+
     testWidgets('unknown paths show the not-found page, not a crash', (
       tester,
     ) async {

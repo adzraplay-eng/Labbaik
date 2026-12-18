@@ -36,6 +36,18 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Back on the first page of another tab goes to Home before the app
+    // closes. Pages inside a tab still go back first.
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: _buildScaffold(context, ref),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(

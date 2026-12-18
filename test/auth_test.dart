@@ -132,6 +132,23 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
+    testWidgets('phone back on a lone login page goes Home, not out', (
+      tester,
+    ) async {
+      final router = await pumpApp(tester, FakeAuthRepository());
+      // A guest opening Profil by link is redirected to login with nothing
+      // behind it.
+      router.go(AppRoutes.profile);
+      await tester.pumpAndSettle();
+      expect(find.text('Selamat datang kembali di Labbaik.'), findsOneWidget);
+
+      final handled = await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(handled, isTrue);
+      expect(find.text(AppStrings.appName), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    });
+
     testWidgets('a signed-in user opens Profil from the bar and sees the '
         'greeting name on Home', (tester) async {
       final auth = FakeAuthRepository()

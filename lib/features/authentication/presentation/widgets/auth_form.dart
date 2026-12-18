@@ -65,6 +65,24 @@ class _AuthFormState extends ConsumerState<AuthForm> {
     final available = ref.watch(authRepositoryProvider).isAvailable;
     final message = available ? _error : AuthFailure.notConfiguredMessage;
 
+    // With no page behind this one (a deep link, or the redirect for a guest
+    // who opened Profil), the phone's back button goes Home instead of
+    // closing the app.
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRoutes.home);
+      },
+      child: _buildPage(context, textTheme, available, message),
+    );
+  }
+
+  Widget _buildPage(
+    BuildContext context,
+    TextTheme textTheme,
+    bool available,
+    String? message,
+  ) {
     return Scaffold(
       appBar: AppBar(
         // Go back if there is a page behind this one, otherwise go home.

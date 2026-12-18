@@ -80,7 +80,7 @@ const sedekahPrograms = [
 
 const helpedMosquesFeature = FeatureLink(
   title: 'Masjid yang Telah Kami Bantu',
-  subtitle: 'Dokumentasi bantuan yang sudah tersalurkan',
+  subtitle: 'Dokumentasi bantuan untuk masjid',
   icon: Icons.photo_library_outlined,
   route: AppRoutes.helpedMosques,
   tone: AppTone.sky,
