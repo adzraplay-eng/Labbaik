@@ -32,6 +32,7 @@ abstract final class AppStrings {
   static const String backToHome = 'Kembali ke Beranda';
   // Doa Harian
   static const String doaTitle = 'Doa Harian';
+  static const String dzikirTitle = 'Dzikir dan Tasbih';
   static const String doaSearchHint = 'Cari doa (judul, Latin, arti)';
   static const String doaTabAll = 'Semua';
   static const String doaTabSaved = 'Tersimpan';

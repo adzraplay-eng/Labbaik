@@ -4,19 +4,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/feature_tile.dart';
 import '../../../shared/widgets/state_views.dart';
 import '../application/saved_doa_provider.dart';
-import '../data/doa_data.dart';
 import '../domain/doa.dart';
 import 'doa_card.dart';
 
 /// Ibadah → Doa Harian: search, the Semua / Tersimpan switch and the
 /// categories. Searching shows matching doa from every category.
 class DoaHomePage extends ConsumerStatefulWidget {
-  const DoaHomePage({super.key});
+  const DoaHomePage({super.key, required this.section});
+
+  final DoaSection section;
 
   @override
   ConsumerState<DoaHomePage> createState() => _DoaHomePageState();
@@ -39,7 +39,7 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
 
     final List<Widget> content;
     if (_savedTab) {
-      final saved = allDoa()
+      final saved = widget.section.items
           .where((d) => savedIds.contains(d.id) && d.matches(query))
           .toList();
       content = saved.isEmpty
@@ -60,7 +60,7 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
             ]
           : _cards(saved);
     } else if (query.isNotEmpty) {
-      final found = allDoa().where((d) => d.matches(query)).toList();
+      final found = widget.section.items.where((d) => d.matches(query)).toList();
       content = found.isEmpty
           ? [
               _padded(
@@ -74,13 +74,14 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
           : _cards(found);
     } else {
       content = [
-        for (final category in doaCategories) ...[
+        for (final category in widget.section.categories) ...[
           FeatureTile(
             title: category.title,
             subtitle: '${category.items.length} doa · ${category.subtitle}',
             icon: category.icon,
             tone: category.tone,
-            onTap: () => context.push(AppRoutes.dailyPrayerCategory(category.id)),
+            onTap: () =>
+                context.push(widget.section.categoryRoute(category.id)),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -88,7 +89,7 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.doaTitle)),
+      appBar: AppBar(title: Text(widget.section.title)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
@@ -134,7 +135,7 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
     for (final d in doa) ...[
       DoaCard(
         doa: d,
-        onTap: () => context.push(AppRoutes.dailyPrayerDetail(d.id)),
+        onTap: () => context.push(widget.section.detailRoute(d.id)),
       ),
       const SizedBox(height: AppSpacing.sm),
     ],

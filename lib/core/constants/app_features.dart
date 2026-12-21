@@ -22,6 +22,7 @@ const ibadahFeatures = [
     icon: Icons.auto_stories_outlined,
     route: AppRoutes.dailyPrayers,
     tone: AppTone.sky,
+    available: true,
   ),
   FeatureLink(
     title: 'Dzikir dan Tasbih',
@@ -29,6 +30,7 @@ const ibadahFeatures = [
     icon: Icons.blur_circular_outlined,
     route: AppRoutes.dhikr,
     tone: AppTone.lilac,
+    available: true,
   ),
   FeatureLink(
     title: 'Panduan Ibadah',

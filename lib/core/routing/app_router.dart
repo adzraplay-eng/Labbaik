@@ -6,6 +6,8 @@ import '../../features/authentication/presentation/auth_providers.dart';
 import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
+import '../../features/daily_prayers/data/doa_sections.dart';
+import '../../features/daily_prayers/domain/doa.dart';
 import '../../features/daily_prayers/presentation/doa_category_page.dart';
 import '../../features/daily_prayers/presentation/doa_detail_page.dart';
 import '../../features/daily_prayers/presentation/doa_home_page.dart';
@@ -65,32 +67,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.ibadah,
                 builder: (context, state) => const IbadahPage(),
                 routes: [
-                  // Doa Harian is built (Phase 5); the rest are still
-                  // "coming soon" pages.
-                  GoRoute(
-                    path: AppRoutes.dailyPrayers.substring(
-                      AppRoutes.ibadah.length + 1,
-                    ),
-                    builder: (context, state) => const DoaHomePage(),
-                    routes: [
-                      GoRoute(
-                        path: 'kategori/:id',
-                        builder: (context, state) => DoaCategoryPage(
-                          categoryId: state.pathParameters['id'] ?? '',
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'doa/:id',
-                        builder: (context, state) => DoaDetailPage(
-                          doaId: state.pathParameters['id'] ?? '',
-                        ),
-                      ),
-                    ],
-                  ),
+                  // Doa Harian and Dzikir dan Tasbih are built (Phase 5); the
+                  // rest are still "coming soon" pages.
+                  _doaRoutes(doaSection),
+                  _doaRoutes(dzikirSection),
                   ..._featureRoutes(
                     AppRoutes.ibadah,
                     ibadahFeatures
-                        .where((f) => f.route != AppRoutes.dailyPrayers)
+                        .where(
+                          (f) =>
+                              f.route != doaSection.basePath &&
+                              f.route != dzikirSection.basePath,
+                        )
                         .toList(),
                   ),
                 ],
@@ -175,3 +163,24 @@ List<GoRoute> _featureRoutes(String base, List<FeatureLink> links) => [
       ),
     ),
 ];
+
+/// The pages of one Doa section: its list, its categories and each doa.
+GoRoute _doaRoutes(DoaSection section) => GoRoute(
+  // '/ibadah/doa-harian' inside '/ibadah' becomes 'doa-harian'.
+  path: section.basePath.substring(AppRoutes.ibadah.length + 1),
+  builder: (context, state) => DoaHomePage(section: section),
+  routes: [
+    GoRoute(
+      path: 'kategori/:id',
+      builder: (context, state) => DoaCategoryPage(
+        section: section,
+        categoryId: state.pathParameters['id'] ?? '',
+      ),
+    ),
+    GoRoute(
+      path: 'doa/:id',
+      builder: (context, state) =>
+          DoaDetailPage(doaId: state.pathParameters['id'] ?? ''),
+    ),
+  ],
+);

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../domain/doa.dart';
 
+/// The doa harian categories (Ibadah > Doa Harian).
 const List<DoaCategory> doaCategories = [
   DoaCategory(
     id: 'tidur',
@@ -132,6 +133,10 @@ const List<DoaCategory> doaCategories = [
       Doa(id: 'doa-53', title: 'Doa untuk Mayat Anak Kecil', arabic: 'اللَّهُمَّ اجْعَلْهُ فَرَطًا وَذُخْرًا لِوَالِدَيْهِ وَشَفِيعًا مُجَابًا، اللَّهُمَّ ثَقِّلْ بِهِ مَوَازِينَهُمَا وَأَعْظِمْ بِهِ أُجُورَهُمَا وَأَلْحِقْهُ بِصَالِحِ الْمُؤْمِنِينَ وَاجْعَلْهُ فِي كَفَالَةِ إِبْرَاهِيمَ وَقِهِ بِرَحْمَتِكَ عَذَابَ الْجَحِيمِ وَأَبْدِلْهُ دَارًا خَيْرًا مِنْ دَارِهِ وَأَهْلًا خَيْرًا مِنْ أَهْلِهِ، اللَّهُمَّ اغْفِرْ لِأَسْلَافِنَا وَأَفْرَاطِنَا وَمَنْ سَبَقَنَا بِالْإِيمَانِ', latin: 'Allahummaj\'alhu farathan wa dzukhran liwalidaihi, wa syafi\'an mujaba. Allahumma tsaqqil bihi mawazinahuma wa a\'zhim bihi ujurahuma, wa alhiqhu bishalihil mu\'minin, waj\'alhu fi kafalati Ibrahim, wa qihi birahmatika \'adzabal jahim, wa abdilhu daran khairan min darihi, wa ahlan khairan min ahlihi. Allahummaghfir li aslafina wa afratina wa man sabaqana bil iman.', translation: 'Ya Allah, jadikanlah anak ini sebagai pahala pendahulu dan simpanan bagi kedua orang tuanya serta pemberi syafaat yang dikabulkan. Ya Allah, beratkanlah timbangan amal mereka berdua dan besarkanlah pahala mereka. Kumpulkanlah anak ini bersama orang-orang beriman yang saleh dan jadikanlah ia dalam pemeliharaan Nabi Ibrahim. Lindungilah ia dengan rahmat-Mu dari azab neraka Jahanam. Berikanlah tempat tinggal yang lebih baik daripada tempat tinggalnya dan keluarga yang lebih baik daripada keluarganya. Ya Allah, ampunilah para pendahulu kami, anak-anak kami, dan orang-orang yang mendahului kami dalam keimanan.', source: 'Lihat Al-Mughni karya Ibnu Qudamah', note: 'Doa ini berbeda dengan doa bagi mayat orang dewasa. Doa ini menggambarkan karena yang meninggal belum memiliki dosa maka permohonan ampunan ditujukan bagi kedua orang tuanya.', repeat: null),
     ],
   ),
+];
+
+/// Dzikir pagi and petang (Ibadah > Dzikir dan Tasbih).
+const List<DoaCategory> dzikirCategories = [
   DoaCategory(
     id: 'pagi',
     title: 'Dzikir Pagi',
@@ -191,8 +196,10 @@ const List<DoaCategory> doaCategories = [
   ),
 ];
 
-/// Every doa, in category order.
-List<Doa> allDoa() => [for (final c in doaCategories) ...c.items];
+/// Every doa and dzikir, in category order.
+List<Doa> allDoa() => [
+  for (final c in [...doaCategories, ...dzikirCategories]) ...c.items,
+];
 
 /// The doa with this id, or null.
 Doa? findDoa(String id) {
@@ -202,9 +209,9 @@ Doa? findDoa(String id) {
   return null;
 }
 
-/// The category with this id, or null.
+/// The category with this id (in either list), or null.
 DoaCategory? findDoaCategory(String id) {
-  for (final c in doaCategories) {
+  for (final c in [...doaCategories, ...dzikirCategories]) {
     if (c.id == id) return c;
   }
   return null;

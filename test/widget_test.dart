@@ -75,9 +75,13 @@ void main() {
     testWidgets('every feature page opens and can go back', (tester) async {
       await pumpApp(tester);
       final tabs = {
-        // Doa Harian has its real screen now (see doa_pages_test.dart).
+        // Doa Harian and Dzikir have real screens now (see doa_pages_test.dart).
         AppStrings.ibadah: ibadahFeatures
-            .where((f) => f.route != AppRoutes.dailyPrayers)
+            .where(
+              (f) =>
+                  f.route != AppRoutes.dailyPrayers &&
+                  f.route != AppRoutes.dhikr,
+            )
             .toList(),
         AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
         AppStrings.knowledgeShort: knowledgeFeatures,
@@ -114,9 +118,9 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.ensureVisible(find.text('Dzikir dan Tasbih'));
+      await tester.ensureVisible(find.text('Jurnal Ibadah'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dzikir dan Tasbih'));
+      await tester.tap(find.text('Jurnal Ibadah'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
@@ -136,7 +140,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dzikir dan Tasbih'));
+      await tester.tap(find.text('Jurnal Ibadah'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 

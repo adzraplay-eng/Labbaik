@@ -1,13 +1,27 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labbaik/features/daily_prayers/data/doa_data.dart';
+import 'package:labbaik/features/daily_prayers/data/doa_sections.dart';
 import 'package:labbaik/features/daily_prayers/domain/doa.dart';
 
 void main() {
   group('Doa data', () {
-    test('has the 10 categories with the expected sizes', () {
-      expect(doaCategories.map((c) => c.items.length), [
-        3, 7, 4, 9, 6, 13, 6, 5, 20, 19,
+    test('has 8 doa categories and 2 dzikir categories of the right size', () {
+      expect(doaCategories.map((c) => c.items.length), [3, 7, 4, 9, 6, 13, 6, 5]);
+      expect(dzikirCategories.map((c) => c.title), [
+        'Dzikir Pagi',
+        'Dzikir Petang',
       ]);
+      expect(dzikirCategories.map((c) => c.items.length), [20, 19]);
+    });
+
+    test('doa harian holds no dzikir and the dzikir page holds only dzikir', () {
+      expect(doaSection.items.every((d) => d.id.startsWith('doa-')), isTrue);
+      expect(
+        dzikirSection.items.every(
+          (d) => d.id.startsWith('pagi-') || d.id.startsWith('petang-'),
+        ),
+        isTrue,
+      );
     });
 
     test('has 53 doa harian and 39 dzikir', () {

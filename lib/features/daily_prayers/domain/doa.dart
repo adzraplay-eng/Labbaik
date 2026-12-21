@@ -63,6 +63,35 @@ class DoaCategory {
   final List<Doa> items;
 }
 
+/// One screen family: Doa Harian or Dzikir dan Tasbih. Both show categories of
+/// [Doa] with the same pages; only the title, the categories and the route
+/// base differ.
+class DoaSection {
+  const DoaSection({
+    required this.title,
+    required this.basePath,
+    required this.categories,
+  });
+
+  final String title;
+
+  /// Route of the section's main page, for example `/ibadah/doa-harian`.
+  final String basePath;
+  final List<DoaCategory> categories;
+
+  List<Doa> get items => [for (final c in categories) ...c.items];
+
+  DoaCategory? category(String id) {
+    for (final c in categories) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  String categoryRoute(String id) => '$basePath/kategori/$id';
+  String detailRoute(String id) => '$basePath/doa/$id';
+}
+
 const _latinFolds = {
   'ā': 'a', 'ī': 'i', 'ū': 'u', 'ḥ': 'h', 'ṣ': 's', 'ṡ': 's', 'ż': 'z',
   'ẓ': 'z', 'ḍ': 'd', 'ṭ': 't', 'ġ': 'g', 'ʻ': "'", '`': "'", '’': "'",

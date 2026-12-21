@@ -217,10 +217,12 @@ def main():
     missing = set(harian) - seen
     if missing:
         sys.exit(f"Doa not in any category: {sorted(missing)}")
-    cats.append(("pagi", "Dzikir Pagi", "Dibaca setelah subuh", "light_mode_outlined", "sand", pagi))
-    cats.append(("petang", "Dzikir Petang", "Dibaca setelah asar", "nights_stay_outlined", "sky", petang))
+    dzikir_cats = [
+        ("pagi", "Dzikir Pagi", "Dibaca setelah subuh", "light_mode_outlined", "sand", pagi),
+        ("petang", "Dzikir Petang", "Dibaca setelah asar", "nights_stay_outlined", "sky", petang),
+    ]
 
-    for cid, _, _, _, _, items in cats:
+    for cid, _, _, _, _, items in cats + dzikir_cats:
         for it in items:
             if not it["latin"] or not it["arabic"] or not it["translation"]:
                 sys.exit(f"Incomplete entry {it['id']}")
@@ -234,25 +236,33 @@ def main():
         "import '../../../core/theme/app_colors.dart';",
         "import '../domain/doa.dart';",
         "",
-        "const List<DoaCategory> doaCategories = [",
     ]
-    for cid, title, sub, icon, tone, items in cats:
-        o.append("  DoaCategory(")
-        o.append(f"    id: {dart(cid)},")
-        o.append(f"    title: {dart(title)},")
-        o.append(f"    subtitle: {dart(sub)},")
-        o.append(f"    icon: Icons.{icon},")
-        o.append(f"    tone: AppTone.{tone},")
-        o.append("    items: [")
-        for it in items:
-            o.append("      " + doa_expr(it) + ",")
-        o.append("    ],")
-        o.append("  ),")
+
+    def emit(name, doc, group):
+        o.append(doc)
+        o.append(f"const List<DoaCategory> {name} = [")
+        for cid, title, sub, icon, tone, items in group:
+            o.append("  DoaCategory(")
+            o.append(f"    id: {dart(cid)},")
+            o.append(f"    title: {dart(title)},")
+            o.append(f"    subtitle: {dart(sub)},")
+            o.append(f"    icon: Icons.{icon},")
+            o.append(f"    tone: AppTone.{tone},")
+            o.append("    items: [")
+            for it in items:
+                o.append("      " + doa_expr(it) + ",")
+            o.append("    ],")
+            o.append("  ),")
+        o.append("];")
+        o.append("")
+
+    emit("doaCategories", "/// The doa harian categories (Ibadah > Doa Harian).", cats)
+    emit("dzikirCategories", "/// Dzikir pagi and petang (Ibadah > Dzikir dan Tasbih).", dzikir_cats)
     o += [
+        "/// Every doa and dzikir, in category order.",
+        "List<Doa> allDoa() => [",
+        "  for (final c in [...doaCategories, ...dzikirCategories]) ...c.items,",
         "];",
-        "",
-        "/// Every doa, in category order.",
-        "List<Doa> allDoa() => [for (final c in doaCategories) ...c.items];",
         "",
         "/// The doa with this id, or null.",
         "Doa? findDoa(String id) {",
@@ -262,9 +272,9 @@ def main():
         "  return null;",
         "}",
         "",
-        "/// The category with this id, or null.",
+        "/// The category with this id (in either list), or null.",
         "DoaCategory? findDoaCategory(String id) {",
-        "  for (final c in doaCategories) {",
+        "  for (final c in [...doaCategories, ...dzikirCategories]) {",
         "    if (c.id == id) return c;",
         "  }",
         "  return null;",
@@ -272,7 +282,7 @@ def main():
         "",
     ]
     OUT.write_text("\n".join(o), encoding="utf-8")
-    print("wrote", OUT, [(c[0], len(c[5])) for c in cats])
+    print("wrote", OUT, [(c[0], len(c[5])) for c in cats + dzikir_cats])
 
 
 main()

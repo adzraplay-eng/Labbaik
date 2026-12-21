@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:labbaik/features/daily_prayers/data/doa_sections.dart';
 import 'package:labbaik/features/daily_prayers/presentation/doa_category_page.dart';
 import 'package:labbaik/features/daily_prayers/presentation/doa_detail_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -41,6 +42,56 @@ void main() {
       await tester.tap(find.text('Doa Harian'));
       await tester.pumpAndSettle();
       expect(find.text('Tidur & Bangun'), findsOneWidget);
+    });
+
+    testWidgets('built features have no "Segera" badge', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Ibadah'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // Jadwal Salat, Panduan, Jurnal and Pengingat are not built yet.
+      expect(find.text('Segera'), findsNWidgets(4));
+    });
+
+    testWidgets('Doa Harian no longer lists dzikir', (tester) async {
+      await openDoaHarian(tester);
+      expect(find.text('Dzikir Pagi'), findsNothing);
+      expect(find.text('Dzikir Petang'), findsNothing);
+    });
+
+    testWidgets('Dzikir dan Tasbih lists dzikir pagi and petang, below Doa', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('Ibadah'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Dzikir dan Tasbih')).dy,
+        greaterThan(tester.getTopLeft(find.text('Doa Harian')).dy),
+      );
+      await tester.tap(find.text('Dzikir dan Tasbih'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dzikir Pagi'), findsOneWidget);
+      expect(find.text('Dzikir Petang'), findsOneWidget);
+      expect(find.text('Tidur & Bangun'), findsNothing);
+
+      await tester.tap(find.text('Dzikir Pagi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ta\'awudz'), findsOneWidget);
+      await tester.tap(find.byTooltip('Simpan doa').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ta\'awudz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Latin'), findsOneWidget);
     });
 
     testWidgets('a category shows its doa as cards', (tester) async {
@@ -132,7 +183,7 @@ void main() {
       tester,
     ) async {
       await small(tester);
-      await tester.pumpWidget(themed(const DoaCategoryPage(categoryId: 'pagi')));
+      await tester.pumpWidget(themed(DoaCategoryPage(section: dzikirSection, categoryId: 'pagi')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.drag(find.byType(ListView), const Offset(0, -3000));
@@ -146,7 +197,7 @@ void main() {
       await tester.pumpWidget(themed(const DoaDetailPage(doaId: 'nope')));
       expect(find.text('Doa tidak ditemukan'), findsOneWidget);
       await tester.pumpWidget(
-        themed(const DoaCategoryPage(categoryId: 'nope')),
+        themed(DoaCategoryPage(section: doaSection, categoryId: 'nope')),
       );
       expect(find.text('Kategori tidak ditemukan'), findsOneWidget);
     });

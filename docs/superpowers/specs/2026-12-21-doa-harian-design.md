@@ -16,6 +16,9 @@ Phase 5, feature 4 (CLAUDE.md). Let students browse daily doa and dzikir offline
 - Doa Masuk Masjid starts with Bismillah (Arabic, Latin) and its artinya translates every phrase.
 - Every doa has Latin. The doc already has Latin for all 53 doa. Only Al-Ikhlas, Al-Falaq and An-Nas (pagi and petang) lack it; Claude adds standard Kemenag-style transliteration for these, flagged for the PAI teacher to review.
 
+## Change (2026-12-21, owner)
+Dzikir Pagi (20) and Dzikir Petang (19) moved out of Doa Harian to Ibadah > Dzikir dan Tasbih, which sits right below Doa Harian. It reuses the same pages (search, Semua/Tersimpan, cards, detail). The tasbih counter is still Feature 7.
+
 ## Non-goals
 - No tasbih counter (Feature 7). No accounts or sync (Phase 6). No audio.
 - No other text edits: further translation/source issues are reported to the owner.

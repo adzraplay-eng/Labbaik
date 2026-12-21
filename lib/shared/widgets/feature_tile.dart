@@ -128,7 +128,7 @@ class FeatureLinkList extends StatelessWidget {
               subtitle: link.subtitle,
               icon: link.icon,
               tone: link.tone,
-              comingSoon: true,
+              comingSoon: !link.available,
               onTap: () => context.go(link.route),
             ),
           ),

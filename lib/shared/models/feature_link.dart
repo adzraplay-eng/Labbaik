@@ -13,6 +13,7 @@ class FeatureLink {
     required this.route,
     required this.tone,
     this.plannedPhase = 'Fase 5',
+    this.available = false,
   });
 
   final String title;
@@ -23,4 +24,7 @@ class FeatureLink {
 
   /// The development phase that builds the real screen.
   final String plannedPhase;
+
+  /// True once the real screen exists. Hides the "Segera" badge.
+  final bool available;
 }

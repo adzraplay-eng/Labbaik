@@ -3,20 +3,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/state_views.dart';
-import '../data/doa_data.dart';
+import '../domain/doa.dart';
 import 'doa_card.dart';
 
 /// All doa of one category, as cards.
 class DoaCategoryPage extends StatelessWidget {
-  const DoaCategoryPage({super.key, required this.categoryId});
+  const DoaCategoryPage({
+    super.key,
+    required this.section,
+    required this.categoryId,
+  });
 
+  final DoaSection section;
   final String categoryId;
 
   @override
   Widget build(BuildContext context) {
-    final category = findDoaCategory(categoryId);
+    final category = section.category(categoryId);
     if (category == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -36,7 +40,7 @@ class DoaCategoryPage extends StatelessWidget {
           final doa = category.items[i];
           return DoaCard(
             doa: doa,
-            onTap: () => context.push(AppRoutes.dailyPrayerDetail(doa.id)),
+            onTap: () => context.push(section.detailRoute(doa.id)),
           );
         },
       ),

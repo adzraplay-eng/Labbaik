@@ -20,12 +20,6 @@ abstract final class AppRoutes {
   // Inside Ibadah (real screens in Phase 5).
   static const String prayerTimes = '/ibadah/jadwal-salat';
   static const String dailyPrayers = '/ibadah/doa-harian';
-
-  /// A Doa Harian category page, for example `/ibadah/doa-harian/kategori/tidur`.
-  static String dailyPrayerCategory(String id) => '$dailyPrayers/kategori/$id';
-
-  /// One doa's detail page, for example `/ibadah/doa-harian/doa/doa-3`.
-  static String dailyPrayerDetail(String id) => '$dailyPrayers/doa/$id';
   static const String dhikr = '/ibadah/dzikir';
   static const String worshipGuides = '/ibadah/panduan';
   static const String journal = '/ibadah/jurnal';
