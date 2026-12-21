@@ -30,4 +30,23 @@ abstract final class AppStrings {
   static const String comingSoon = 'Fitur ini sedang dikembangkan';
   static const String notFoundTitle = 'Halaman tidak ditemukan';
   static const String backToHome = 'Kembali ke Beranda';
+  // Doa Harian
+  static const String doaTitle = 'Doa Harian';
+  static const String doaSearchHint = 'Cari doa (judul, Latin, arti)';
+  static const String doaTabAll = 'Semua';
+  static const String doaTabSaved = 'Tersimpan';
+  static const String doaNotFound = 'Doa tidak ditemukan';
+  static const String doaNotFoundHint = 'Coba kata lain.';
+  static const String doaNoSaved = 'Belum ada doa tersimpan';
+  static const String doaNoSavedHint =
+      'Ketuk ikon penanda pada sebuah doa untuk menyimpannya di sini.';
+  static const String doaSave = 'Simpan doa';
+  static const String doaUnsave = 'Hapus dari tersimpan';
+  static const String doaLatin = 'Latin';
+  static const String doaMeaning = 'Artinya';
+  static const String doaSourceLabel = 'Sumber';
+  static const String doaNoteLabel = 'Keterangan';
+  static const String doaSeeFull = 'Lihat lengkap';
+  static const String doaCategoryMissing = 'Kategori tidak ditemukan';
+  static const String doaMissing = 'Doa tidak ditemukan';
 }

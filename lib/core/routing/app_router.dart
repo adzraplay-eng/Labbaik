@@ -6,6 +6,9 @@ import '../../features/authentication/presentation/auth_providers.dart';
 import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
+import '../../features/daily_prayers/presentation/doa_category_page.dart';
+import '../../features/daily_prayers/presentation/doa_detail_page.dart';
+import '../../features/daily_prayers/presentation/doa_home_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/ibadah/presentation/ibadah_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
@@ -61,7 +64,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.ibadah,
                 builder: (context, state) => const IbadahPage(),
-                routes: _featureRoutes(AppRoutes.ibadah, ibadahFeatures),
+                routes: [
+                  // Doa Harian is built (Phase 5); the rest are still
+                  // "coming soon" pages.
+                  GoRoute(
+                    path: AppRoutes.dailyPrayers.substring(
+                      AppRoutes.ibadah.length + 1,
+                    ),
+                    builder: (context, state) => const DoaHomePage(),
+                    routes: [
+                      GoRoute(
+                        path: 'kategori/:id',
+                        builder: (context, state) => DoaCategoryPage(
+                          categoryId: state.pathParameters['id'] ?? '',
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'doa/:id',
+                        builder: (context, state) => DoaDetailPage(
+                          doaId: state.pathParameters['id'] ?? '',
+                        ),
+                      ),
+                    ],
+                  ),
+                  ..._featureRoutes(
+                    AppRoutes.ibadah,
+                    ibadahFeatures
+                        .where((f) => f.route != AppRoutes.dailyPrayers)
+                        .toList(),
+                  ),
+                ],
               ),
             ],
           ),

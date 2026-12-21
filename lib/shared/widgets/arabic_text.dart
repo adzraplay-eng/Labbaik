@@ -17,12 +17,16 @@ class ArabicText extends ConsumerWidget {
     this.fontSize = 26,
     this.color,
     this.textAlign = TextAlign.right,
+    this.maxLines,
   });
 
   final String text;
   final double fontSize;
   final Color? color;
   final TextAlign textAlign;
+
+  /// Cuts long text with an ellipsis, for previews on cards.
+  final int? maxLines;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -36,6 +40,8 @@ class ArabicText extends ConsumerWidget {
       style: style,
       textAlign: textAlign,
       textDirection: TextDirection.rtl,
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
 }

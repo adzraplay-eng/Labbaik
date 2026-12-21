@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:labbaik/app.dart';
 import 'package:labbaik/core/constants/app_features.dart';
 import 'package:labbaik/core/constants/app_strings.dart';
+import 'package:labbaik/core/routing/app_routes.dart';
 import 'package:labbaik/core/theme/app_colors.dart';
 import 'package:labbaik/core/theme/app_theme.dart';
 import 'package:labbaik/core/theme/theme_providers.dart';
@@ -74,7 +75,10 @@ void main() {
     testWidgets('every feature page opens and can go back', (tester) async {
       await pumpApp(tester);
       final tabs = {
-        AppStrings.ibadah: ibadahFeatures,
+        // Doa Harian has its real screen now (see doa_pages_test.dart).
+        AppStrings.ibadah: ibadahFeatures
+            .where((f) => f.route != AppRoutes.dailyPrayers)
+            .toList(),
         AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
         AppStrings.knowledgeShort: knowledgeFeatures,
       };
@@ -110,9 +114,9 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.ensureVisible(find.text('Doa Harian'));
+      await tester.ensureVisible(find.text('Dzikir dan Tasbih'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Doa Harian'));
+      await tester.tap(find.text('Dzikir dan Tasbih'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
@@ -132,7 +136,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Doa Harian'));
+      await tester.tap(find.text('Dzikir dan Tasbih'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
