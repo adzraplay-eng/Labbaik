@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/feature_tile.dart';
 import '../../../shared/widgets/state_views.dart';
@@ -60,7 +61,9 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
             ]
           : _cards(saved);
     } else if (query.isNotEmpty) {
-      final found = widget.section.items.where((d) => d.matches(query)).toList();
+      final found = widget.section.items
+          .where((d) => d.matches(query))
+          .toList();
       content = found.isEmpty
           ? [
               _padded(
@@ -85,6 +88,15 @@ class _DoaHomePageState extends ConsumerState<DoaHomePage> {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
+        // The counter sits below dzikir pagi and petang.
+        if (widget.section.basePath == AppRoutes.dhikr)
+          FeatureTile(
+            title: AppStrings.tasbihTitle,
+            subtitle: AppStrings.tasbihSubtitle,
+            icon: Icons.radio_button_checked,
+            tone: AppTone.sand,
+            onTap: () => context.push(AppRoutes.tasbih),
+          ),
       ];
     }
 

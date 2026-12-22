@@ -21,6 +21,7 @@ abstract final class AppRoutes {
   static const String prayerTimes = '/ibadah/jadwal-salat';
   static const String dailyPrayers = '/ibadah/doa-harian';
   static const String dhikr = '/ibadah/dzikir';
+  static const String tasbih = '/ibadah/dzikir/tasbih';
   static const String worshipGuides = '/ibadah/panduan';
   static const String journal = '/ibadah/jurnal';
   static const String reminders = '/ibadah/pengingat';
