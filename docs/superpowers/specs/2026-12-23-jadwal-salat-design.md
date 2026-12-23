@@ -44,6 +44,11 @@ background location.
      and picking a non-Kemenag method switches the screen to calculated times.
 
 ## Location
+- On first opening, one screen explains why the location helps and then shows
+  Android's permission question. It can be skipped.
+- A GPS place updates itself when the app opens or comes back (at most every 5
+  minutes), without any dialog. A chosen city stays. Nothing runs in the
+  background.
 - `geolocator` for GPS (coarse accuracy is enough). `geocoding` turns the
   position into a kabupaten/kota name, matched to the Kemenag list. No match
   means calculated times.

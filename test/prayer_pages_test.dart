@@ -8,6 +8,7 @@ import 'package:labbaik/core/theme/theme_providers.dart';
 import 'package:labbaik/features/prayer_schedule/application/prayer_provider.dart';
 import 'package:labbaik/features/prayer_schedule/data/location_service.dart';
 import 'package:labbaik/features/prayer_schedule/domain/prayer.dart';
+import 'package:labbaik/features/prayer_schedule/presentation/location_intro.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,17 +27,26 @@ class FakeLocation implements LocationService {
   /// A GPS answer without its city, as when offline.
   bool offlineGeocoder = false;
 
+  /// Where the phone is.
+  String town = 'Kota Bandung';
+  double latitude = -6.9175;
+  double longitude = 107.6191;
+
+  /// How often the permission question could have appeared.
+  var asked = 0;
+
   @override
-  Future<PrayerPlace> current(List<CityEntry> cities) async {
+  Future<PrayerPlace> current(List<CityEntry> cities, {bool ask = true}) async {
+    if (ask) asked++;
     await gate?.future;
     if (problem != null) throw LocationFailure(problem!);
-    final city = matchCity('Kota Bandung', cities)!;
+    final city = matchCity(town, cities)!;
     return PrayerPlace(
       name: offlineGeocoder ? 'Lokasimu' : city.name,
       cityId: offlineGeocoder ? null : city.id,
       province: offlineGeocoder ? null : city.province,
-      latitude: -6.9175,
-      longitude: 107.6191,
+      latitude: latitude,
+      longitude: longitude,
       fromGps: true,
     );
   }
@@ -97,11 +107,13 @@ Future<void> pump(
   Future<String> Function(String, String)? fetch,
   DateTime Function()? clock,
   Duration Function()? zone,
+  bool intro = false,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         useGoogleFontsProvider.overrideWithValue(false),
+        locationIntroProvider.overrideWithValue(intro),
         locationServiceProvider.overrideWithValue(location ?? FakeLocation()),
         monthFetcherProvider.overrideWithValue(fetch ?? month),
         prayerClockProvider.overrideWithValue(clock ?? () => noon),
@@ -483,5 +495,84 @@ void main() {
     await useGps(tester);
     await tester.pumpAndSettle();
     await scrollTo(tester, 'Besok: Sumber: perhitungan');
+  });
+
+  testWidgets('first opening asks for the location, only once', (tester) async {
+    final gps = FakeLocation();
+    await pump(tester, location: gps, intro: true);
+    expect(find.text('Aktifkan lokasimu'), findsOneWidget);
+    expect(gps.asked, 0);
+    await tester.tap(find.text('Izinkan lokasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aktifkan lokasimu'), findsNothing);
+    expect(gps.asked, 1);
+    expect(find.text('Ashar 15:06'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, location: gps, intro: true);
+    expect(find.text('Aktifkan lokasimu'), findsNothing);
+  });
+
+  testWidgets('the first screen can be skipped without a question', (
+    tester,
+  ) async {
+    final gps = FakeLocation();
+    await pump(tester, location: gps, intro: true);
+    await tester.tap(find.text('Nanti saja'));
+    await tester.pumpAndSettle();
+    expect(gps.asked, 0);
+    expect(
+      find.text('Atur lokasi untuk melihat jadwal salat.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a refused permission still opens the app', (tester) async {
+    await pump(
+      tester,
+      location: FakeLocation(problem: LocationProblem.denied),
+      intro: true,
+    );
+    await tester.tap(find.text('Izinkan lokasi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aktifkan lokasimu'), findsNothing);
+    await openPage(tester);
+    expect(find.text(LocationProblem.denied.message), findsOneWidget);
+  });
+
+  testWidgets('a GPS place follows the phone, without asking', (tester) async {
+    var now = noon;
+    final gps = FakeLocation();
+    await pump(tester, location: gps, clock: () => now);
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    gps
+      ..town = 'Kota Surabaya'
+      ..latitude = -7.2575
+      ..longitude = 112.7521;
+    await resume(tester);
+    expect(find.text('Kota Surabaya'), findsOneWidget);
+    expect(gps.asked, 1);
+
+    // Not again within five minutes, and a failure changes nothing.
+    gps.town = 'Kota Bandung';
+    await resume(tester);
+    expect(find.text('Kota Surabaya'), findsOneWidget);
+    gps.problem = LocationProblem.denied;
+    now = now.add(const Duration(minutes: 6));
+    await resume(tester);
+    expect(find.text('Kota Surabaya'), findsOneWidget);
+    expect(find.text(LocationProblem.denied.message), findsNothing);
+  });
+
+  testWidgets('a chosen city never follows the phone', (tester) async {
+    final gps = FakeLocation();
+    await pump(tester, location: gps);
+    await openPage(tester);
+    await pickCity(tester, 'denpasar', 'Kota Denpasar');
+    await tester.pumpAndSettle();
+    await resume(tester);
+    expect(find.text('Kota Denpasar'), findsOneWidget);
   });
 }

@@ -58,3 +58,11 @@ Two independent code reviews found 14 and then 10 defects. The important ones:
 2. Compare one week of times with the official Kemenag schedule for your city.
 3. Name the schedule service and Google's geocoder in the privacy policy
    (Phase 10).
+
+## Added later the same day
+- A first-opening screen asks for the location, and can be skipped.
+- A GPS place updates itself when the app opens or comes back, at most every 5
+  minutes and without dialogs. A chosen city stays.
+- 116 tests pass. On the emulator: first screen, permission, Bandung, then
+  after a restart in Surabaya the app changed city by itself.
+- Not tested: the automatic update on a real phone.

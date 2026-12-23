@@ -25,8 +25,9 @@ class LocationFailure implements Exception {
 
 /// The phone's location features, behind an interface so tests can fake them.
 abstract class LocationService {
-  /// The place the phone is now. Asks for permission when needed.
-  Future<PrayerPlace> current(List<CityEntry> cities);
+  /// The place the phone is now. With [ask] false it never shows a
+  /// permission question or a system dialog.
+  Future<PrayerPlace> current(List<CityEntry> cities, {bool ask = true});
 
   /// Coordinates of a city, or null when the phone cannot tell (offline) or
   /// its answer is somewhere else.
@@ -46,12 +47,12 @@ class DeviceLocationService implements LocationService {
   static const _wait = Duration(seconds: 10);
 
   @override
-  Future<PrayerPlace> current(List<CityEntry> cities) async {
+  Future<PrayerPlace> current(List<CityEntry> cities, {bool ask = true}) async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationFailure(LocationProblem.serviceOff);
     }
     var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
+    if (permission == LocationPermission.denied && ask) {
       permission = await Geolocator.requestPermission();
     }
     if (permission == LocationPermission.deniedForever) {
@@ -64,10 +65,17 @@ class DeviceLocationService implements LocationService {
     Position? position;
     try {
       position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 20),
-        ),
+        locationSettings: ask
+            ? const LocationSettings(
+                accuracy: LocationAccuracy.low,
+                timeLimit: Duration(seconds: 20),
+              )
+            // Google's "Location Accuracy" dialog must not appear by itself.
+            : AndroidSettings(
+                accuracy: LocationAccuracy.low,
+                forceLocationManager: true,
+                timeLimit: const Duration(seconds: 20),
+              ),
       );
     } catch (_) {
       // An old position may be another city, for example after a flight.

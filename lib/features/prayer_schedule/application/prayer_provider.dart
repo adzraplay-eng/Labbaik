@@ -122,6 +122,9 @@ class PrayerNotifier extends Notifier<PrayerState> {
   /// Only the newest choice of place counts.
   var _pick = 0;
 
+  DateTime? _followed;
+  var _following = false;
+
   @override
   PrayerState build() {
     _repository = ScheduleRepository(ref.read(monthFetcherProvider));
@@ -153,6 +156,49 @@ class PrayerNotifier extends Notifier<PrayerState> {
     // A permission problem may have been fixed in the phone's settings.
     state = state.copyWith(clearProblem: true);
     refresh();
+    follow();
+  }
+
+  /// Keeps a GPS place up to date when the phone has moved. Runs by itself
+  /// when the app opens or comes back, so it never asks for anything and
+  /// failures are silent. A city the user chose is left alone.
+  Future<void> follow() async {
+    await _restored;
+    if (!ref.mounted || _following || state.locating) return;
+    final old = state.place;
+    if (old == null || !old.fromGps) return;
+    final now = ref.read(prayerClockProvider)();
+    final last = _followed;
+    if (last != null && now.difference(last).abs() < followEvery) return;
+    _followed = now;
+    _following = true;
+    final pick = _pick;
+    try {
+      final cities = await ref.read(cityListProvider.future);
+      if (!ref.mounted) return;
+      final found = await ref
+          .read(locationServiceProvider)
+          .current(cities, ask: false);
+      // The user may have chosen something while the phone was looking.
+      if (!ref.mounted || pick != _pick || state.locating) return;
+      if (_hasMoved(old, found)) await _setPlace(found, complete: false);
+    } catch (_) {
+      // No permission or no position: the saved place stays.
+    } finally {
+      _following = false;
+    }
+  }
+
+  static const followEvery = Duration(minutes: 5);
+
+  /// About 5 km, or another city.
+  bool _hasMoved(PrayerPlace old, PrayerPlace found) {
+    if (found.cityId != null && found.cityId != old.cityId) return true;
+    final latitude = old.latitude;
+    final longitude = old.longitude;
+    if (latitude == null || longitude == null) return false;
+    return (found.latitude! - latitude).abs() > 0.05 ||
+        (found.longitude! - longitude).abs() > 0.05;
   }
 
   /// GPS. Only called from a button, so the permission question never appears
@@ -333,6 +379,8 @@ class PrayerNotifier extends Notifier<PrayerState> {
     }
     if (!ref.mounted) return;
     state = PrayerState(ready: true, place: place, method: method);
+    // After this method returns, so follow() can await it.
+    Future.microtask(follow);
   }
 
   Future<void> _write(String key, String value) async {
