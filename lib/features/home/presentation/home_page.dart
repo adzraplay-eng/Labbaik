@@ -17,6 +17,7 @@ import '../../../shared/widgets/labbaik_card.dart';
 import '../../../shared/widgets/pattern_banner.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../authentication/presentation/auth_providers.dart';
+import '../../prayer_schedule/presentation/next_prayer_card.dart';
 
 /// The Home dashboard (CLAUDE.md feature 10).
 ///
@@ -43,7 +44,7 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             const _HeroBanner(),
             const SizedBox(height: AppSpacing.md),
-            const _NextPrayerCard(),
+            const NextPrayerCard(),
             const SizedBox(height: AppSpacing.lg),
             const SectionHeader(title: 'Akses cepat'),
             _QuickAccessRow(
@@ -172,47 +173,6 @@ class _HeroBanner extends StatelessWidget {
             AppStrings.tagline,
             style: textTheme.bodyMedium?.copyWith(color: AppColors.emerald),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Next prayer and countdown. Real times need location and a calculation
-/// library (Phase 5), and invented times are forbidden, so this says so.
-class _NextPrayerCard extends StatelessWidget {
-  const _NextPrayerCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final tone = AppTone.mint;
-    return LabbaikCard(
-      tone: tone,
-      showPattern: true,
-      onTap: () => context.go(AppRoutes.prayerTimes),
-      child: Row(
-        children: [
-          Icon(Icons.schedule_outlined, color: tone.foreground, size: 32),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Waktu salat berikutnya',
-                  style: textTheme.titleSmall?.copyWith(color: tone.foreground),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Jadwal sesuai lokasimu belum aktif. '
-                  'Fitur ini dibangun di Fase 5.',
-                  style: textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right, color: tone.foreground),
         ],
       ),
     );

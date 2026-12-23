@@ -14,6 +14,7 @@ const ibadahFeatures = [
     subtitle: 'Waktu salat sesuai lokasimu',
     icon: Icons.schedule_outlined,
     route: AppRoutes.prayerTimes,
+    available: true,
     tone: AppTone.mint,
   ),
   FeatureLink(

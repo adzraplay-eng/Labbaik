@@ -1,6 +1,6 @@
 # Jadwal Salat (Prayer Schedule) design
 
-Date: 2026-12-23. Status: waiting for owner approval.
+Date: 2026-12-23. Status: approved.
 
 ## Intent
 Show the user's correct prayer times, the next prayer and a countdown, as
@@ -33,8 +33,13 @@ background location.
    - Month: `jadwal/{cityId}/{yyyy-MM}`. Fetched once, cached on the phone.
 2. If there is no cached or fetched Kemenag month (offline, service down, bad
    data, or outside Indonesia): calculate with `adhan_dart`.
-   - Default: Subuh 20°, Isya 18° (Kemenag angles), plus 2 minutes safety
-     margin. A test compares it with the Bandung sample, within 3 minutes.
+   - Default: Subuh 20°, Isya 18° (Kemenag angles) plus a safety margin.
+     Checked against eight cities: within 2 minutes, except Maghrib. Altitude
+     is unknown, so calculated Maghrib carries a larger margin: up to 6 minutes
+     late in lowlands, never early in highlands. A late Maghrib is safe for
+     fasting; an early one is not.
+   - No calculation when the phone's time zone cannot belong to the position
+     (place without an Indonesian province), or near the poles.
    - Other methods selectable. A chosen method applies to calculated times only,
      and picking a non-Kemenag method switches the screen to calculated times.
 

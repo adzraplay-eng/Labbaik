@@ -15,6 +15,7 @@ import '../../features/dhikr/presentation/tasbih_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/ibadah/presentation/ibadah_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
+import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/sedekah/presentation/sedekah_page.dart';
 import '../../shared/models/feature_link.dart';
@@ -72,8 +73,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.ibadah,
                 builder: (context, state) => const IbadahPage(),
                 routes: [
-                  // Doa Harian and Dzikir dan Tasbih are built (Phase 5); the
-                  // rest are still "coming soon" pages.
+                  // Jadwal Salat, Doa Harian and Dzikir dan Tasbih are built
+                  // (Phase 5); the rest are still "coming soon" pages.
+                  GoRoute(
+                    path: 'jadwal-salat',
+                    builder: (context, state) => const PrayerPage(),
+                  ),
                   _doaRoutes(doaSection),
                   _doaRoutes(
                     dzikirSection,
@@ -90,6 +95,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ibadahFeatures
                         .where(
                           (f) =>
+                              f.route != AppRoutes.prayerTimes &&
                               f.route != doaSection.basePath &&
                               f.route != dzikirSection.basePath,
                         )

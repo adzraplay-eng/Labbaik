@@ -75,10 +75,12 @@ void main() {
     testWidgets('every feature page opens and can go back', (tester) async {
       await pumpApp(tester);
       final tabs = {
-        // Doa Harian and Dzikir have real screens now (see doa_pages_test.dart).
+        // Jadwal Salat, Doa Harian and Dzikir have real screens now (see their
+        // own tests).
         AppStrings.ibadah: ibadahFeatures
             .where(
               (f) =>
+                  f.route != AppRoutes.prayerTimes &&
                   f.route != AppRoutes.dailyPrayers &&
                   f.route != AppRoutes.dhikr,
             )
