@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,17 +14,27 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeLocation implements LocationService {
   FakeLocation({this.problem, this.spot});
 
-  final LocationProblem? problem;
-  final ({double latitude, double longitude})? spot;
+  LocationProblem? problem;
+  ({double latitude, double longitude})? spot;
+
+  /// When set, GPS waits until the test completes it.
+  Completer<void>? gate;
+
+  /// The city the geocoder can name later, for a place saved offline.
+  String? laterCity;
+
+  /// A GPS answer without its city, as when offline.
+  bool offlineGeocoder = false;
 
   @override
   Future<PrayerPlace> current(List<CityEntry> cities) async {
+    await gate?.future;
     if (problem != null) throw LocationFailure(problem!);
     final city = matchCity('Kota Bandung', cities)!;
     return PrayerPlace(
-      name: city.name,
-      cityId: city.id,
-      province: city.province,
+      name: offlineGeocoder ? 'Lokasimu' : city.name,
+      cityId: offlineGeocoder ? null : city.id,
+      province: offlineGeocoder ? null : city.province,
       latitude: -6.9175,
       longitude: 107.6191,
       fromGps: true,
@@ -40,7 +51,18 @@ class FakeLocation implements LocationService {
   Future<PrayerPlace> identify(
     PrayerPlace place,
     List<CityEntry> cities,
-  ) async => place;
+  ) async {
+    final city = matchCity(laterCity, cities);
+    if (city == null) return place;
+    return PrayerPlace(
+      name: city.name,
+      cityId: city.id,
+      province: city.province,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      fromGps: true,
+    );
+  }
 
   @override
   Future<void> openSettings() async {}
@@ -74,6 +96,7 @@ Future<void> pump(
   LocationService? location,
   Future<String> Function(String, String)? fetch,
   DateTime Function()? clock,
+  Duration Function()? zone,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -82,6 +105,9 @@ Future<void> pump(
         locationServiceProvider.overrideWithValue(location ?? FakeLocation()),
         monthFetcherProvider.overrideWithValue(fetch ?? month),
         prayerClockProvider.overrideWithValue(clock ?? () => noon),
+        phoneZoneProvider.overrideWithValue(
+          zone ?? () => const Duration(hours: 7),
+        ),
       ],
       child: const LabbaikApp(),
     ),
@@ -93,6 +119,36 @@ Future<void> openPage(WidgetTester tester) async {
   await tester.tap(find.text('Waktu salat berikutnya'));
   await tester.pumpAndSettle();
 }
+
+Future<void> useGps(WidgetTester tester) async {
+  await tester.tap(
+    find.textContaining(RegExp('Gunakan lokasiku|Perbarui lokasi')),
+  );
+}
+
+Future<void> pickCity(WidgetTester tester, String search, String title) async {
+  await tester.tap(find.textContaining(RegExp('Pilih kota|Ubah kota')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextField), search);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(title));
+}
+
+/// Leaves the app and comes back.
+Future<void> resume(WidgetTester tester) async {
+  for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+Future<void> scrollTo(WidgetTester tester, String text) =>
+    tester.scrollUntilVisible(
+      find.textContaining(text),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
 
 String next(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('prayer-next'))).data!;
@@ -241,5 +297,191 @@ void main() {
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a city chosen while GPS runs wins, whatever the method', (
+    tester,
+  ) async {
+    final gps = FakeLocation()..gate = Completer<void>();
+    await pump(tester, location: gps);
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pump();
+    expect(find.byKey(const Key('prayer-progress')), findsOneWidget);
+
+    // Changing the method must not free the location buttons.
+    // The progress bar never settles, so the sheet is pumped by hand.
+    Future<void> slide() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await tester.tap(find.byTooltip('Metode perhitungan'));
+    await slide();
+    await tester.tap(find.text('Muslim World League'));
+    await slide();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).last),
+    );
+    expect(
+      container.read(prayerProvider).method,
+      PrayerMethod.muslimWorldLeague,
+    );
+    expect(find.byKey(const Key('prayer-progress')), findsOneWidget);
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(button.onPressed, isNull);
+
+    gps.gate!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Kota Bandung'), findsOneWidget);
+  });
+
+  testWidgets('a slow answer for the old city never replaces the new one', (
+    tester,
+  ) async {
+    final slow = Completer<String>();
+    String? first;
+    await pump(
+      tester,
+      fetch: (id, m) {
+        first ??= id;
+        return id == first ? slow.future : month(id, m);
+      },
+    );
+    await openPage(tester);
+    await pickCity(tester, 'denpasar', 'Kota Denpasar');
+    await tester.pump(const Duration(seconds: 1));
+    // The buttons are off while loading, so the choice comes from outside.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(Scaffold).last),
+    );
+    final cities = await container.read(cityListProvider.future);
+    unawaited(
+      container
+          .read(prayerProvider.notifier)
+          .chooseCity(matchCity('Kota Bandung', cities)!),
+    );
+    await tester.pumpAndSettle();
+    slow.complete(await month(first!, '2026-12'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kota Bandung'), findsOneWidget);
+    expect(find.text('Kota Denpasar'), findsNothing);
+  });
+
+  testWidgets('one load asks the service once when it fails', (tester) async {
+    var calls = 0;
+    await pump(
+      tester,
+      fetch: (_, _) async {
+        calls++;
+        throw Exception('offline');
+      },
+    );
+    await openPage(tester);
+    calls = 0;
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+  });
+
+  testWidgets('coming back to the app retries an empty schedule', (
+    tester,
+  ) async {
+    var online = false;
+    await pump(
+      tester,
+      fetch: (id, m) => online ? month(id, m) : offline(id, m),
+    );
+    await openPage(tester);
+    await pickCity(tester, 'denpasar', 'Kota Denpasar');
+    await tester.pumpAndSettle();
+    expect(find.text('Jadwal belum tersedia'), findsWidgets);
+    online = true;
+    await resume(tester);
+    expect(next(tester), 'Ashar 15:06');
+  });
+
+  testWidgets('a new phone time zone reloads the schedule', (tester) async {
+    var zone = const Duration(hours: 7);
+    await pump(
+      tester,
+      location: FakeLocation()..offlineGeocoder = true,
+      zone: () => zone,
+    );
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    final before = next(tester);
+    zone = const Duration(hours: 8);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(next(tester), isNot(before));
+  });
+
+  testWidgets('a zone that cannot fit says so', (tester) async {
+    await pump(
+      tester,
+      location: FakeLocation()..offlineGeocoder = true,
+      zone: () => const Duration(hours: -8),
+    );
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Zona waktu ponsel tidak cocok'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a GPS place saved offline gets its city later', (tester) async {
+    final gps = FakeLocation()..offlineGeocoder = true;
+    await pump(tester, location: gps);
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Lokasimu'), findsOneWidget);
+    gps.laterCity = 'Kota Bandung';
+    await resume(tester);
+    expect(find.text('Kota Bandung'), findsOneWidget);
+    await scrollTo(tester, 'jadwal Kemenag');
+  });
+
+  testWidgets('a city saved without coordinates gets them later', (
+    tester,
+  ) async {
+    var online = true;
+    final gps = FakeLocation();
+    await pump(
+      tester,
+      location: gps,
+      fetch: (id, m) => online ? month(id, m) : offline(id, m),
+    );
+    await openPage(tester);
+    await pickCity(tester, 'denpasar', 'Kota Denpasar');
+    await tester.pumpAndSettle();
+    gps.spot = (latitude: -8.65, longitude: 115.2167);
+    await resume(tester);
+    online = false;
+    await tester.tap(find.byTooltip('Metode perhitungan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Muslim World League'));
+    await tester.pumpAndSettle();
+    await scrollTo(tester, 'perhitungan di ponsel');
+  });
+
+  testWidgets("after Isya the source of tomorrow's time is named", (
+    tester,
+  ) async {
+    // 22:00 in Bandung on 31 December, January cannot be fetched.
+    await pump(
+      tester,
+      clock: () => DateTime.utc(2026, 12, 31, 15),
+      fetch: (id, m) => m == '2026-12' ? month(id, m) : offline(id, m),
+    );
+    await openPage(tester);
+    await useGps(tester);
+    await tester.pumpAndSettle();
+    await scrollTo(tester, 'Besok: Sumber: perhitungan');
   });
 }

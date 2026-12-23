@@ -138,17 +138,23 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
               icon: Icons.my_location,
               expand: false,
               outlined: place != null,
-              onPressed: state.busy ? null : notifier.useMyLocation,
+              onPressed: state.busy || state.locating
+                  ? null
+                  : notifier.useMyLocation,
             ),
             LabbaikButton(
               label: place == null ? 'Pilih kota' : 'Ubah kota',
               icon: Icons.search,
               expand: false,
               outlined: true,
-              onPressed: state.busy ? null : _chooseCity,
+              onPressed: state.busy || state.locating ? null : _chooseCity,
             ),
           ],
         ),
+        if (state.locating || (state.busy && today != null)) ...[
+          const SizedBox(height: AppSpacing.sm),
+          const LinearProgressIndicator(key: Key('prayer-progress')),
+        ],
         if (problem != null) ...[
           const SizedBox(height: AppSpacing.md),
           LabbaikCard(
@@ -187,8 +193,10 @@ class _PrayerPageState extends ConsumerState<PrayerPage> {
           )
         else
           PrayerTicker(
-            builder: (context, now) =>
-                _Schedule(today: today, tomorrow: state.tomorrow, now: now),
+            builder: (context, now) => notifier.isStale(today)
+                // Old times are never shown while the right ones load.
+                ? const LoadingView()
+                : _Schedule(today: today, tomorrow: state.tomorrow, now: now),
           ),
       ],
     );
@@ -209,8 +217,6 @@ class _Schedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    // Yesterday's schedule is never shown while today's loads.
-    if (today.date != dateKey(now)) return const LoadingView();
     final next = nextPrayer(today, tomorrow, now);
     // After Isya the next one is tomorrow's Subuh, which is not a row here.
     final nextToday = next != null && next.day.date == today.date
@@ -221,7 +227,15 @@ class _Schedule extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (next != null)
+        if (next == null)
+          const LabbaikCard(
+            tone: AppTone.sand,
+            child: Text(
+              'Jadwal besok belum tersedia. Sambungkan internet, lalu buka '
+              'lagi.',
+            ),
+          )
+        else
           LabbaikCard(
             tone: AppTone.mint,
             showPattern: true,

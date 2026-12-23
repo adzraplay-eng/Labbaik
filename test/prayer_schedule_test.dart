@@ -117,6 +117,12 @@ void main() {
     expect(matchCity('Sleman', cities)?.id, '3');
     expect(matchCity('Kota Jakarta Selatan', cities)?.id, '4');
     expect(matchCity('Singapore', cities), isNull);
+    const odd = [
+      CityEntry('5', 'KAB. TOLI-TOLI', 'SULAWESI TENGAH'),
+      CityEntry('6', 'KAB. KEPULAUAN SERIBU', 'DKI JAKARTA'),
+    ];
+    expect(matchCity('Kabupaten Tolitoli', odd)?.id, '5');
+    expect(matchCity('Kabupaten Administrasi Kepulauan Seribu', odd)?.id, '6');
     expect(matchCity(null, cities), isNull);
   });
 
@@ -148,7 +154,10 @@ void main() {
       offset: const Duration(hours: 7),
       method: PrayerMethod.kemenag,
     )!;
-    expect(minutes(result.times[Prayer.maghrib]!), greaterThanOrEqualTo(17 * 60 + 52));
+    expect(
+      minutes(result.times[Prayer.maghrib]!),
+      greaterThanOrEqualTo(17 * 60 + 52),
+    );
   });
 
   test('a zone that cannot belong to a position is noticed', () {

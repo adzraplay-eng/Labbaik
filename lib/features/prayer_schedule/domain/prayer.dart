@@ -184,7 +184,8 @@ CityEntry? matchCity(String? adminArea, List<CityEntry> cities) {
       name.startsWith('KAB ') ||
       name.endsWith(' REGENCY');
   name = name
-      .replaceFirst(RegExp(r'^(KOTA ADMINISTRASI|KOTA|KABUPATEN|KAB) +'), '')
+      .replaceFirst(RegExp(r'^(KOTA|KABUPATEN|KAB) +'), '')
+      .replaceFirst(RegExp(r'^(ADMINISTRASI|ADM) +'), '')
       .replaceFirst(RegExp(r' +(CITY|REGENCY)$'), '')
       .trim();
   if (name.isEmpty) return null;
@@ -193,10 +194,12 @@ CityEntry? matchCity(String? adminArea, List<CityEntry> cities) {
       .hasMatch(name)) {
     name = 'JAKARTA';
   }
+  // Spelling differs in spaces and hyphens ("Toli-Toli", "Tolitoli").
+  String key(String text) => text.replaceAll(RegExp('[ .-]'), '');
   final wanted = [if (!kab) 'KOTA $name', if (!kota) 'KAB. $name'];
   for (final candidate in wanted) {
     for (final city in cities) {
-      if (city.name == candidate) return city;
+      if (key(city.name) == key(candidate)) return city;
     }
   }
   return null;

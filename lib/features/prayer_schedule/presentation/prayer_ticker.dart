@@ -4,10 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../application/prayer_provider.dart';
-import '../domain/prayer.dart';
 
 /// Rebuilds every second with the clock of the chosen place, and reloads the
-/// schedule when the date there changes.
+/// schedule when the date or time zone there changes.
 class PrayerTicker extends ConsumerStatefulWidget {
   const PrayerTicker({super.key, required this.builder});
 
@@ -19,22 +18,14 @@ class PrayerTicker extends ConsumerStatefulWidget {
 
 class _PrayerTickerState extends ConsumerState<PrayerTicker> {
   late final Timer _timer;
-  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    // Back in the app: the connection or the time zone may have changed.
-    _lifecycle = AppLifecycleListener(
-      onResume: () => ref.read(prayerProvider.notifier).refresh(),
-    );
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       final notifier = ref.read(prayerProvider.notifier);
-      final state = ref.read(prayerProvider);
-      final today = state.today;
-      if (today != null &&
-          (today.date != dateKey(notifier.placeNow) ||
-              state.zone != notifier.offset)) {
+      final today = ref.read(prayerProvider).today;
+      if (today != null && notifier.isStale(today)) {
         notifier.refresh();
       }
       setState(() {});
@@ -44,7 +35,6 @@ class _PrayerTickerState extends ConsumerState<PrayerTicker> {
   @override
   void dispose() {
     _timer.cancel();
-    _lifecycle.dispose();
     super.dispose();
   }
 

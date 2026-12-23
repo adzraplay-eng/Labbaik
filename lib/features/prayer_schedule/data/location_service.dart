@@ -147,7 +147,10 @@ class DeviceLocationService implements LocationService {
       if (first == null) return null;
       // The geocoder may answer with the middle of a province or country.
       final mark = await _mark(first.latitude, first.longitude);
-      if (matchCity(mark?.subAdministrativeArea, cities)?.id != city.id) {
+      final match = matchCity(mark?.subAdministrativeArea, cities);
+      // Island entries ("PULAU LAUT KAB. NATUNA") lie in their kabupaten.
+      if (match == null ||
+          (match.id != city.id && !city.name.endsWith(match.name))) {
         return null;
       }
       return (latitude: first.latitude, longitude: first.longitude);

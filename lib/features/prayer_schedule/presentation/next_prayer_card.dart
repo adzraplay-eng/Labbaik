@@ -40,12 +40,16 @@ class _NextPrayerCardState extends ConsumerState<NextPrayerCard> {
     if (today != null) {
       details = PrayerTicker(
         builder: (context, now) {
-          // Yesterday's schedule is never shown while today's loads.
-          final next = today.date == dateKey(now)
-              ? nextPrayer(today, state.tomorrow, now)
-              : null;
+          // Old times are never shown while the right ones load.
+          final stale = ref.read(prayerProvider.notifier).isStale(today);
+          final next = stale ? null : nextPrayer(today, state.tomorrow, now);
           if (next == null) {
-            return Text('Memuat jadwal…', style: textTheme.bodySmall);
+            return Text(
+              stale || state.busy
+                  ? 'Memuat jadwal…'
+                  : 'Jadwal besok belum tersedia.',
+              style: textTheme.bodySmall,
+            );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,7 +69,7 @@ class _NextPrayerCardState extends ConsumerState<NextPrayerCard> {
       );
     } else {
       details = Text(
-        state.busy || !state.ready
+        state.busy || state.locating || !state.ready
             ? 'Memuat jadwal…'
             : state.place == null
             ? 'Atur lokasi untuk melihat jadwal salat.'
