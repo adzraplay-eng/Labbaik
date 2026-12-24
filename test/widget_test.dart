@@ -88,7 +88,9 @@ void main() {
             )
             .toList(),
         AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
-        AppStrings.knowledgeShort: knowledgeFeatures,
+        AppStrings.knowledgeShort: knowledgeFeatures
+            .where((f) => f.route != AppRoutes.ayatOfTheDay)
+            .toList(),
       };
       for (final MapEntry(key: tab, value: features) in tabs.entries) {
         await tester.tap(
@@ -122,16 +124,16 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.scrollUntilVisible(find.text('Ayat Hari Ini'), 200);
-      await tester.ensureVisible(find.text('Ayat Hari Ini'));
+      await tester.scrollUntilVisible(find.text('Hadis Hari Ini'), 200);
+      await tester.ensureVisible(find.text('Hadis Hari Ini'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ayat Hari Ini'));
+      await tester.tap(find.text('Hadis Hari Ini'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Ayat Hari Ini'), findsOneWidget);
+      expect(find.text('Hadis Hari Ini'), findsOneWidget);
     });
 
     testWidgets('phone back goes page, then Home, and only then leaves', (

@@ -14,6 +14,9 @@ import '../../features/daily_prayers/presentation/doa_home_page.dart';
 import '../../features/dhikr/presentation/tasbih_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/ibadah/presentation/ibadah_page.dart';
+import '../../features/islamic_knowledge/domain/ayah.dart';
+import '../../features/islamic_knowledge/presentation/ayah_page.dart';
+import '../../features/islamic_knowledge/presentation/saved_ayat_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
@@ -142,7 +145,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.knowledge,
                 builder: (context, state) => const KnowledgePage(),
-                routes: _featureRoutes(AppRoutes.knowledge, knowledgeFeatures),
+                routes: [
+                  GoRoute(
+                    path: 'ayat-hari-ini',
+                    builder: (context, state) => const AyahPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'tersimpan',
+                        builder: (context, state) => const SavedAyatPage(),
+                        routes: [
+                          GoRoute(
+                            path: ':surah/:ayah',
+                            // An unknown address falls back to today's ayah.
+                            builder: (context, state) => AyahPage(
+                              at: AyahRef.tryParse(
+                                state.pathParameters['surah']!,
+                                state.pathParameters['ayah']!,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  ..._featureRoutes(
+                    AppRoutes.knowledge,
+                    knowledgeFeatures
+                        .where((f) => f.route != AppRoutes.ayatOfTheDay)
+                        .toList(),
+                  ),
+                ],
               ),
             ],
           ),

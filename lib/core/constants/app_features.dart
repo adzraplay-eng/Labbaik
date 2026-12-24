@@ -98,6 +98,7 @@ const knowledgeFeatures = [
     icon: Icons.auto_stories_outlined,
     route: AppRoutes.ayatOfTheDay,
     tone: AppTone.sand,
+    available: true,
   ),
   FeatureLink(
     title: 'Hadis Hari Ini',

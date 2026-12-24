@@ -17,6 +17,7 @@ import '../../../shared/widgets/labbaik_card.dart';
 import '../../../shared/widgets/pattern_banner.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../authentication/presentation/auth_providers.dart';
+import '../../islamic_knowledge/presentation/ayah_home_card.dart';
 import '../../prayer_schedule/presentation/next_prayer_card.dart';
 import '../../worship_journal/presentation/journal_home_card.dart';
 
@@ -58,7 +59,7 @@ class HomePage extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             const SectionHeader(title: 'Hari ini'),
-            _TodayTile(link: knowledgeFeatures[0]),
+            const AyahHomeCard(),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
             _TodayTile(link: knowledgeFeatures[1]),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
