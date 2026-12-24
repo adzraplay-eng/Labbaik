@@ -106,6 +106,7 @@ const knowledgeFeatures = [
     icon: Icons.format_quote_outlined,
     route: AppRoutes.hadithOfTheDay,
     tone: AppTone.lilac,
+    available: true,
   ),
   FeatureLink(
     title: 'Kisah Nabi dan Rasul',

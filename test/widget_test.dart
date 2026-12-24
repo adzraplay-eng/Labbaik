@@ -89,7 +89,11 @@ void main() {
             .toList(),
         AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
         AppStrings.knowledgeShort: knowledgeFeatures
-            .where((f) => f.route != AppRoutes.ayatOfTheDay)
+            .where(
+              (f) =>
+                  f.route != AppRoutes.ayatOfTheDay &&
+                  f.route != AppRoutes.hadithOfTheDay,
+            )
             .toList(),
       };
       for (final MapEntry(key: tab, value: features) in tabs.entries) {
@@ -129,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hadis Hari Ini'));
       await tester.pumpAndSettle();
-      expect(find.text(AppStrings.comingSoon), findsOneWidget);
+      expect(find.byTooltip('Simpan hadis'), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();

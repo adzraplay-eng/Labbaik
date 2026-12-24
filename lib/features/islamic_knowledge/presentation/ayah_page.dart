@@ -26,8 +26,9 @@ class AyahPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final chosen = at;
     if (chosen != null) return _page(context, ref, chosen, 'Ayat Tersimpan');
-    return TodayAyahBuilder(
-      builder: (today) => _page(context, ref, today, 'Ayat Hari Ini'),
+    return DayBuilder(
+      builder: (today) =>
+          _page(context, ref, ayahForDay(today), 'Ayat Hari Ini'),
     );
   }
 
@@ -40,7 +41,8 @@ class AyahPage extends ConsumerWidget {
           IconButton(
             tooltip: saved ? 'Hapus dari tersimpan' : 'Simpan ayat',
             icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-            onPressed: () => ref.read(savedAyahProvider.notifier).toggle(of),
+            onPressed: () =>
+                ref.read(savedAyahProvider.notifier).toggle(of.key),
           ),
         ],
       ),

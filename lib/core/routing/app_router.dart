@@ -14,7 +14,10 @@ import '../../features/daily_prayers/presentation/doa_home_page.dart';
 import '../../features/dhikr/presentation/tasbih_page.dart';
 import '../../features/home/presentation/home_page.dart';
 import '../../features/ibadah/presentation/ibadah_page.dart';
+import '../../features/islamic_knowledge/data/hadith_index.dart';
 import '../../features/islamic_knowledge/domain/ayah.dart';
+import '../../features/islamic_knowledge/presentation/hadith_page.dart';
+import '../../features/islamic_knowledge/presentation/saved_hadith_page.dart';
 import '../../features/islamic_knowledge/presentation/ayah_page.dart';
 import '../../features/islamic_knowledge/presentation/saved_ayat_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
@@ -168,10 +171,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ],
                   ),
+                  GoRoute(
+                    path: 'hadis-hari-ini',
+                    builder: (context, state) => const HadithPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'tersimpan',
+                        builder: (context, state) => const SavedHadithPage(),
+                        routes: [
+                          GoRoute(
+                            path: ':id',
+                            // An unknown id falls back to today's hadith.
+                            builder: (context, state) {
+                              final id = int.tryParse(
+                                state.pathParameters['id']!,
+                              );
+                              return HadithPage(
+                                id: hadithIds.contains(id) ? id : null,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                   ..._featureRoutes(
                     AppRoutes.knowledge,
                     knowledgeFeatures
-                        .where((f) => f.route != AppRoutes.ayatOfTheDay)
+                        .where(
+                          (f) =>
+                              f.route != AppRoutes.ayatOfTheDay &&
+                              f.route != AppRoutes.hadithOfTheDay,
+                        )
                         .toList(),
                   ),
                 ],

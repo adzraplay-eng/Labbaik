@@ -8,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/arabic_text.dart';
 import '../../../shared/widgets/labbaik_card.dart';
 import '../application/ayah_provider.dart';
+import '../domain/ayah.dart';
 import 'day_builder.dart';
 
 /// "Ayat Hari Ini" on the Home page.
@@ -17,8 +18,9 @@ class AyahHomeCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    return TodayAyahBuilder(
-      builder: (today) {
+    return DayBuilder(
+      builder: (now) {
+        final today = ayahForDay(now);
         final ayah = ref.watch(ayahProvider(today)).value;
         return LabbaikCard(
           onTap: () => context.go(AppRoutes.ayatOfTheDay),

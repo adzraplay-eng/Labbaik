@@ -4,19 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../application/ayah_provider.dart';
-import '../domain/ayah.dart';
 
-/// Builds with today's ayah, and again after midnight or on return to the app.
-class TodayAyahBuilder extends ConsumerStatefulWidget {
-  const TodayAyahBuilder({super.key, required this.builder});
+/// Builds for today, and again after midnight or on return to the app.
+class DayBuilder extends ConsumerStatefulWidget {
+  const DayBuilder({super.key, required this.builder});
 
-  final Widget Function(AyahRef today) builder;
+  final Widget Function(DateTime today) builder;
 
   @override
-  ConsumerState<TodayAyahBuilder> createState() => _TodayAyahBuilderState();
+  ConsumerState<DayBuilder> createState() => _DayBuilderState();
 }
 
-class _TodayAyahBuilderState extends ConsumerState<TodayAyahBuilder> {
+class _DayBuilderState extends ConsumerState<DayBuilder> {
   late final AppLifecycleListener _lifecycle;
   Timer? _midnight;
 
@@ -51,5 +50,5 @@ class _TodayAyahBuilderState extends ConsumerState<TodayAyahBuilder> {
 
   @override
   Widget build(BuildContext context) =>
-      widget.builder(ayahForDay(ref.read(ayahClockProvider)()));
+      widget.builder(ref.read(ayahClockProvider)());
 }

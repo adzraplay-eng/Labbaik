@@ -1,3 +1,4 @@
+import '../../../core/utils/daily_order.dart';
 import '../data/surah_index.dart';
 
 /// Where an ayah is: surah and ayah number, both from 1.
@@ -49,33 +50,14 @@ class Ayah {
   final String summary;
 }
 
-/// The day Al-Fatihah 1 was shown.
-final _firstDay = DateTime.utc(2026, 12, 25);
-
-/// Every ayah once, in the mixed order the days follow: Al-Fatihah 1, then a
-/// shuffle of the rest. The same on every phone, so it is made with our own
-/// numbers, not Dart's Random, whose sequence may change between versions.
-final List<AyahRef> ayahOrder = _shuffled();
-
-List<AyahRef> _shuffled() {
+/// Every ayah once, in the mixed order the days follow, from Al-Fatihah 1.
+final List<AyahRef> ayahOrder = () {
   final all = [
     for (var s = 0; s < surahIndex.length; s++)
       for (var n = 1; n <= surahIndex[s].count; n++) AyahRef(s + 1, n),
   ];
-  // Park-Miller generator. Changing the seed changes every day's ayah.
-  var seed = 20261225;
-  for (var i = all.length - 1; i > 1; i--) {
-    seed = seed * 48271 % 2147483647;
-    final j = 1 + seed % i;
-    final kept = all[i];
-    all[i] = all[j];
-    all[j] = kept;
-  }
-  return all;
-}
+  return [for (final at in dailyOrder(all.length)) all[at]];
+}();
 
-/// The ayah of [day]: one a day, and after the last one the order starts over.
-AyahRef ayahForDay(DateTime day) {
-  final date = DateTime.utc(day.year, day.month, day.day);
-  return ayahOrder[date.difference(_firstDay).inDays % ayahOrder.length];
-}
+/// The ayah of [day].
+AyahRef ayahForDay(DateTime day) => itemForDay(ayahOrder, day);

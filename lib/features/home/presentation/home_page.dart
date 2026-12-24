@@ -18,6 +18,7 @@ import '../../../shared/widgets/pattern_banner.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../authentication/presentation/auth_providers.dart';
 import '../../islamic_knowledge/presentation/ayah_home_card.dart';
+import '../../islamic_knowledge/presentation/hadith_home_card.dart';
 import '../../prayer_schedule/presentation/next_prayer_card.dart';
 import '../../worship_journal/presentation/journal_home_card.dart';
 
@@ -61,7 +62,7 @@ class HomePage extends ConsumerWidget {
             const SectionHeader(title: 'Hari ini'),
             const AyahHomeCard(),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-            _TodayTile(link: knowledgeFeatures[1]),
+            const HadithHomeCard(),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
             const JournalHomeCard(),
             const SizedBox(height: AppSpacing.lg),
@@ -226,24 +227,6 @@ class _QuickAccessItem extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _TodayTile extends StatelessWidget {
-  const _TodayTile({required this.link});
-
-  final FeatureLink link;
-
-  @override
-  Widget build(BuildContext context) {
-    return FeatureTile(
-      title: link.title,
-      subtitle: link.subtitle,
-      icon: link.icon,
-      tone: link.tone,
-      comingSoon: !link.available,
-      onTap: () => context.go(link.route),
     );
   }
 }
