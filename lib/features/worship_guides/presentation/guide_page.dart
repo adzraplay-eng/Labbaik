@@ -21,7 +21,12 @@ class GuidePage extends StatelessWidget {
     final guide = worshipGuides.where((g) => g.id == id).firstOrNull;
     final text = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(guide?.title ?? 'Panduan Ibadah')),
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(guide?.title ?? 'Panduan Ibadah'),
+        ),
+      ),
       body: SafeArea(
         child: guide == null
             ? const EmptyView(message: 'Panduan tidak ditemukan.')
@@ -37,13 +42,6 @@ class GuidePage extends StatelessWidget {
                       const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
                     ],
                   ],
-                  const SizedBox(height: AppSpacing.md),
-                  Text('Sumber', style: text.titleSmall),
-                  for (final source in guide.sources)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text('• $source', style: text.bodySmall),
-                    ),
                 ],
               ),
       ),
@@ -74,6 +72,8 @@ class _Item extends StatelessWidget {
           if (item.arabic != null) ...[
             const SizedBox(height: AppSpacing.md),
             ArabicText(item.arabic!),
+          ],
+          if (item.latin != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
               item.latin!,
@@ -82,6 +82,8 @@ class _Item extends StatelessWidget {
                 fontStyle: FontStyle.italic,
               ),
             ),
+          ],
+          if (item.meaning != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(item.meaning!, style: text.bodyMedium),
           ],

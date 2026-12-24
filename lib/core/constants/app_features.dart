@@ -35,7 +35,7 @@ const ibadahFeatures = [
   ),
   FeatureLink(
     title: 'Panduan Ibadah',
-    subtitle: 'Salat, wudhu, puasa, zakat, dan lainnya',
+    subtitle: 'Wudhu, salat, zikir, puasa, dan lainnya',
     icon: Icons.explore_outlined,
     route: AppRoutes.worshipGuides,
     tone: AppTone.sand,

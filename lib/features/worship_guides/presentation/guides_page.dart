@@ -9,19 +9,16 @@ import '../data/guide_data.dart';
 
 /// Shown on the list and on every guide.
 const guideNotice =
-    'Disusun dari sumber Majelis Tarjih Muhammadiyah dan belum direview guru '
-    'PAI. Tanyakan kepada guru bila ragu.';
+    'Materi ini belum direview guru PAI. Tanyakan kepada guru bila ragu.';
 
 const _icons = {
-  'salat': Icons.mosque_outlined,
-  'mandi': Icons.shower_outlined,
   'wudhu': Icons.water_drop_outlined,
-  'puasa': Icons.nightlight_outlined,
   'tayamum': Icons.back_hand_outlined,
-  'jumat': Icons.groups_outlined,
-  'sunah': Icons.auto_awesome_outlined,
-  'zakat': Icons.balance_outlined,
-  'sedekah': Icons.volunteer_activism_outlined,
+  'mandi': Icons.shower_outlined,
+  'salat': Icons.mosque_outlined,
+  'zikir': Icons.auto_awesome_outlined,
+  'puasa': Icons.nightlight_outlined,
+  'haid': Icons.favorite_outline,
 };
 
 /// The list of guides.

@@ -5,14 +5,12 @@ class Guide {
     required this.title,
     required this.subtitle,
     required this.sections,
-    required this.sources,
   });
 
   final String id;
   final String title;
   final String subtitle;
   final List<GuideSection> sections;
-  final List<String> sources;
 }
 
 class GuideSection {
@@ -22,7 +20,7 @@ class GuideSection {
   final List<GuideItem> items;
 }
 
-/// A step or a point. [arabic] comes with its Latin and meaning.
+/// A step or a point. Arabic, Latin and meaning are shown when given.
 class GuideItem {
   const GuideItem({
     required this.title,

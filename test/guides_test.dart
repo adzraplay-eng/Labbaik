@@ -21,21 +21,25 @@ Future<void> open(WidgetTester tester, String location) async {
 }
 
 void main() {
-  test('every Arabic text has Latin, a meaning and a source', () {
-    expect(worshipGuides.map((g) => g.id).toSet().length, worshipGuides.length);
+  test('the guides are the seven from the supplied material', () {
+    expect(worshipGuides.map((g) => g.id), [
+      'wudhu',
+      'tayamum',
+      'mandi',
+      'salat',
+      'zikir',
+      'puasa',
+      'haid',
+    ]);
     for (final guide in worshipGuides) {
-      expect(guide.sources, isNotEmpty, reason: guide.id);
       for (final item in guide.sections.expand((s) => s.items)) {
         final where = '${guide.id}: ${item.title}';
         expect(
-          item.text.isNotEmpty || item.arabic != null,
+          item.text.isNotEmpty || item.arabic != null || item.latin != null,
           isTrue,
           reason: where,
         );
         if (item.arabic == null) continue;
-        expect(item.latin, isNotEmpty, reason: where);
-        expect(item.meaning, isNotEmpty, reason: where);
-        expect(item.source, isNotEmpty, reason: where);
         expect(item.arabic, isNot(contains('\uFFFD')), reason: where);
         expect(RegExp('[A-Za-z]').hasMatch(item.arabic!), isFalse);
       }
@@ -45,9 +49,9 @@ void main() {
   testWidgets('the list opens a guide', (tester) async {
     await open(tester, AppRoutes.worshipGuides);
     expect(find.textContaining('belum direview'), findsOneWidget);
-    await tester.tap(find.text('Panduan Wudhu'));
+    await tester.tap(find.text('Panduan Cara Wudhu'));
     await tester.pumpAndSettle();
-    expect(find.text('Syarat dan rukun'), findsOneWidget);
+    expect(find.text('Rukun Wudhu'), findsOneWidget);
   });
 
   testWidgets('every guide fits a small phone with large text', (tester) async {
@@ -60,7 +64,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await open(tester, '${AppRoutes.worshipGuides}/${guide.id}');
       await tester.scrollUntilVisible(
-        find.text('Sumber'),
+        find.text(guide.sections.last.items.last.title),
         400,
         scrollable: find.byType(Scrollable).last,
         maxScrolls: 200,
