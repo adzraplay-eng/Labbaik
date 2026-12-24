@@ -2,7 +2,11 @@
     <!-- Jadwal Salat: online Kemenag schedule and the user's city. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- The journal and other saved data stay on this phone: no cloud backup
+         and no copy to a new device. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="labbaik"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

@@ -1,6 +1,6 @@
 # Jurnal Ibadah (Worship Journal) design
 
-Date: 2026-12-24. Status: waiting for owner approval.
+Date: 2026-12-24. Status: approved.
 
 ## Intent
 A private daily record of worship that helps the user see their consistency
@@ -32,7 +32,8 @@ A private daily record of worship that helps the user see their consistency
 - `/ibadah/jurnal` needs login.
 - Saved under the account id. Signing out keeps the data, and another account
   cannot see it. Deleting the account deletes the journal.
-- Saved unencrypted in the app's private storage.
+- Saved unencrypted in the app's private storage. Android backup and device
+  transfer of saved data are switched off for the whole app.
 
 ## Non-goals
 Cloud sync (Phase 6), reminders (Phase 8), rankings or sharing.

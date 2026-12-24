@@ -1,8 +1,8 @@
 import 'app_routes.dart';
 
-/// Pages that need an account. Later features (journal, consultation,
-/// donation history) are added here.
-const Set<String> protectedRoutes = {AppRoutes.profile};
+/// Pages that need an account. Later features (consultation, donation
+/// history) are added here.
+const Set<String> protectedRoutes = {AppRoutes.profile, AppRoutes.journal};
 
 /// Pages that only make sense for guests.
 const Set<String> guestOnlyRoutes = {

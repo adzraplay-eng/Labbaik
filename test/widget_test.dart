@@ -81,6 +81,7 @@ void main() {
             .where(
               (f) =>
                   f.route != AppRoutes.prayerTimes &&
+                  f.route != AppRoutes.journal &&
                   f.route != AppRoutes.dailyPrayers &&
                   f.route != AppRoutes.dhikr,
             )
@@ -120,15 +121,16 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester);
-      await tester.ensureVisible(find.text('Jurnal Ibadah'));
+      await tester.scrollUntilVisible(find.text('Ayat Hari Ini'), 200);
+      await tester.ensureVisible(find.text('Ayat Hari Ini'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Jurnal Ibadah'));
+      await tester.tap(find.text('Ayat Hari Ini'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Jurnal Ibadah'), findsOneWidget);
+      expect(find.text('Ayat Hari Ini'), findsOneWidget);
     });
 
     testWidgets('phone back goes page, then Home, and only then leaves', (
@@ -142,14 +144,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Jurnal Ibadah'));
+      await tester.tap(find.text('Panduan Ibadah'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
       // Feature page -> its tab -> Home -> (nothing left to go back to).
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();
-      expect(find.text('Jurnal Ibadah'), findsOneWidget);
+      expect(find.text('Panduan Ibadah'), findsOneWidget);
 
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();

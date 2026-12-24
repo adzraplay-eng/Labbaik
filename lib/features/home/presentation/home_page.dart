@@ -18,6 +18,7 @@ import '../../../shared/widgets/pattern_banner.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../authentication/presentation/auth_providers.dart';
 import '../../prayer_schedule/presentation/next_prayer_card.dart';
+import '../../worship_journal/presentation/journal_home_card.dart';
 
 /// The Home dashboard (CLAUDE.md feature 10).
 ///
@@ -61,14 +62,7 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
             _TodayTile(link: knowledgeFeatures[1]),
             const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-            FeatureTile(
-              title: 'Progres ibadah hari ini',
-              subtitle: 'Ringkasan jurnal ibadahmu',
-              icon: Icons.edit_note_outlined,
-              tone: AppTone.mint,
-              comingSoon: true,
-              onTap: () => context.go(AppRoutes.journal),
-            ),
+            const JournalHomeCard(),
             const SizedBox(height: AppSpacing.lg),
             const SectionHeader(title: 'Kebaikan'),
             FeatureTile(

@@ -13,6 +13,7 @@ class MainShell extends ConsumerWidget {
 
   final StatefulNavigationShell shell;
 
+  static const int _ibadahIndex = 1;
   static const int _profileIndex = 4;
 
   void _select(BuildContext context, WidgetRef ref, int index) {
@@ -30,8 +31,14 @@ class MainShell extends ConsumerWidget {
       );
       return;
     }
-    // Tapping the current tab again returns to its first page.
-    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+    // Tapping the current tab again returns to its first page. A guest also
+    // gets the first page of Ibadah: after signing out it may remember the
+    // journal, which would ask them to sign in again.
+    shell.goBranch(
+      index,
+      initialLocation:
+          index == shell.currentIndex || (isGuest && index == _ibadahIndex),
+    );
   }
 
   @override

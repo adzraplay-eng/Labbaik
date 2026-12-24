@@ -53,8 +53,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // Panduan, Jurnal and Pengingat are not built yet.
-      expect(find.text('Segera'), findsNWidgets(3));
+      // Panduan and Pengingat are not built yet.
+      expect(find.text('Segera'), findsNWidgets(2));
     });
 
     testWidgets('Doa Harian no longer lists dzikir', (tester) async {

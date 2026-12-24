@@ -46,6 +46,7 @@ const ibadahFeatures = [
     icon: Icons.edit_note_outlined,
     route: AppRoutes.journal,
     tone: AppTone.mint,
+    available: true,
   ),
   FeatureLink(
     title: 'Notifikasi Pengingat',

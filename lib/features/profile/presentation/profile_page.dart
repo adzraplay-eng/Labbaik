@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,7 @@ import '../../authentication/domain/app_user.dart';
 import '../../authentication/domain/auth_failure.dart';
 import '../../authentication/domain/validators.dart';
 import '../../authentication/presentation/auth_providers.dart';
+import '../../worship_journal/application/journal_provider.dart';
 import '../../authentication/presentation/widgets/auth_form.dart';
 
 /// The signed-in user's own account. Bookmarks, histories and settings join
@@ -109,9 +112,14 @@ class _AccountState extends ConsumerState<_Account> {
       builder: (context) => const _DeleteAccountDialog(),
     );
     if (password == null || !mounted) return;
+    // Taken now: the page is gone once the account is.
+    final journal = ref.read(journalStoreProvider);
+    final uid = widget.user.id;
     await _run(() async {
       await repository.deleteAccount(password);
       router.go(AppRoutes.home);
+      // Not awaited: a storage problem must not hold up leaving the page.
+      unawaited(journal.delete(uid));
     }, 'Akun sudah dihapus.');
   }
 
