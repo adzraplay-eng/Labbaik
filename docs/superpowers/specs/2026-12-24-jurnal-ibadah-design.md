@@ -22,6 +22,11 @@ A private daily record of worship that helps the user see their consistency
 - Tilawah: number of pages.
 - A private note (reflection).
 
+## Gender
+On first opening the app asks "laki-laki" or "perempuan" (kept on the phone
+only, changeable in Profil). "Sedang berhalangan" is offered to perempuan only.
+It is one answer per phone, not per account.
+
 ## Screens
 - Day: date with previous and next; past days can be edited, future days cannot.
 - Summary: week (Monday to Sunday) and month: salat on time, late and unmarked,

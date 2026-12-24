@@ -7,6 +7,7 @@ import '../../../core/utils/date_format.dart';
 import '../../../shared/widgets/labbaik_card.dart';
 import '../../dhikr/application/tasbih_provider.dart';
 import '../../prayer_schedule/domain/prayer.dart';
+import '../../profile/application/gender_provider.dart';
 import '../application/journal_provider.dart';
 import '../domain/journal.dart';
 
@@ -30,6 +31,10 @@ class DayView extends ConsumerWidget {
     final day = ref.watch(journalProvider(uid)).day(date);
     final text = Theme.of(context).textTheme;
     final isToday = dateKey(date) == dateKey(today);
+    // Only for perempuan. A day already marked keeps the switch, so it can
+    // still be turned off.
+    final offerExcused =
+        ref.watch(genderProvider).gender == Gender.female || day.excused;
     void edit(DayRecord Function(DayRecord) change) =>
         ref.read(journalProvider(uid).notifier).edit(date, change);
     DateTime shifted(int by) => DateTime(date.year, date.month, date.day + by);
@@ -76,15 +81,17 @@ class DayView extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.sm),
-        LabbaikCard(
-          child: check(
-            'Sedang berhalangan',
-            day.excused,
-            (d, on) => d.copyWith(excused: on),
-            subtitle: 'Misalnya haid. Salat dan puasa tidak dihitung.',
+        if (offerExcused) ...[
+          const SizedBox(height: AppSpacing.sm),
+          LabbaikCard(
+            child: check(
+              'Sedang berhalangan',
+              day.excused,
+              (d, on) => d.copyWith(excused: on),
+              subtitle: 'Misalnya haid. Salat dan puasa tidak dihitung.',
+            ),
           ),
-        ),
+        ],
         if (!day.excused) ...[
           const SizedBox(height: AppSpacing.md),
           LabbaikCard(

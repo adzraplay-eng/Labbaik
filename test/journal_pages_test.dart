@@ -6,6 +6,7 @@ import 'package:labbaik/core/routing/app_router.dart';
 import 'package:labbaik/core/routing/app_routes.dart';
 import 'package:labbaik/core/theme/theme_providers.dart';
 import 'package:labbaik/features/prayer_schedule/domain/prayer.dart';
+import 'package:labbaik/features/profile/application/gender_provider.dart';
 import 'package:labbaik/features/authentication/presentation/auth_providers.dart';
 import 'package:labbaik/features/worship_journal/application/journal_provider.dart';
 import 'package:labbaik/features/worship_journal/data/journal_store.dart';
@@ -20,7 +21,11 @@ const email = 'siswa@sekolah.sch.id';
 /// Thursday.
 var now = DateTime(2026, 12, 24, 10);
 
-Future<GoRouter> pump(WidgetTester tester, {bool signedIn = true}) async {
+Future<GoRouter> pump(
+  WidgetTester tester, {
+  bool signedIn = true,
+  bool ask = false,
+}) async {
   final auth = FakeAuthRepository()
     ..addAccount('Siswa', email, 'rahasia123', signedIn: signedIn);
   addTearDown(auth.dispose);
@@ -29,6 +34,7 @@ Future<GoRouter> pump(WidgetTester tester, {bool signedIn = true}) async {
       useGoogleFontsProvider.overrideWithValue(false),
       authRepositoryProvider.overrideWithValue(auth),
       journalClockProvider.overrideWithValue(() => now),
+      genderQuestionProvider.overrideWithValue(ask),
     ],
   );
   addTearDown(container.dispose);
@@ -70,7 +76,7 @@ Future<DayRecord?> saved(String date) async =>
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'user_gender': 'female'});
     now = DateTime(2026, 12, 24, 10);
   });
 
@@ -258,5 +264,47 @@ void main() {
     router.go(AppRoutes.journal);
     await tester.pumpAndSettle();
     expect(find.text('Kamis, 24 Desember 2026'), findsOneWidget);
+  });
+
+  testWidgets('first opening asks the gender, only once', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await pump(tester, ask: true);
+    expect(find.text('Laki-laki'), findsOneWidget);
+    await tester.tap(find.text('Laki-laki'));
+    await tester.pumpAndSettle();
+    expect(find.text('Perempuan'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('user_gender'), 'male');
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, ask: true);
+    expect(find.text('Perempuan'), findsNothing);
+  });
+
+  testWidgets('berhalangan is offered to perempuan only', (tester) async {
+    SharedPreferences.setMockInitialValues({'user_gender': 'male'});
+    final router = await pump(tester);
+    await openJournal(tester);
+    expect(find.text('Sedang berhalangan'), findsNothing);
+    expect(find.text('Salat 0/5'), findsOneWidget);
+
+    router.go(AppRoutes.profile);
+    await tester.pumpAndSettle();
+    await press(tester, find.text('Perempuan'));
+    router.go(AppRoutes.journal);
+    await tester.pumpAndSettle();
+    expect(find.text('Sedang berhalangan'), findsOneWidget);
+  });
+
+  testWidgets('a day already marked can still be unmarked', (tester) async {
+    SharedPreferences.setMockInitialValues({'user_gender': 'male'});
+    await JournalStore().save(email, {
+      '2026-12-24': const DayRecord(excused: true),
+    });
+    await pump(tester);
+    await openJournal(tester);
+    await press(tester, find.text('Sedang berhalangan'));
+    expect(find.text('Sedang berhalangan'), findsNothing);
+    expect(find.text('Salat 0/5'), findsOneWidget);
   });
 }

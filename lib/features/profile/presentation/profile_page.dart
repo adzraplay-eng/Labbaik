@@ -20,6 +20,7 @@ import '../../authentication/domain/auth_failure.dart';
 import '../../authentication/domain/validators.dart';
 import '../../authentication/presentation/auth_providers.dart';
 import '../../worship_journal/application/journal_provider.dart';
+import '../application/gender_provider.dart';
 import '../../authentication/presentation/widgets/auth_form.dart';
 
 /// The signed-in user's own account. Bookmarks, histories and settings join
@@ -194,7 +195,8 @@ class _AccountState extends ConsumerState<_Account> {
           FeatureTile(title: title, icon: icon, comingSoon: true),
           const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
         ],
-        const SizedBox(height: AppSpacing.sm),
+        const _GenderCard(),
+        const SizedBox(height: AppSpacing.md),
         LabbaikButton(
           label: 'Keluar',
           icon: Icons.logout,
@@ -208,6 +210,37 @@ class _AccountState extends ConsumerState<_Account> {
           child: const Text('Hapus akun'),
         ),
       ],
+    );
+  }
+}
+
+/// Lets a wrong first answer be corrected.
+class _GenderCard extends ConsumerWidget {
+  const _GenderCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = ref.watch(genderProvider).gender;
+    return LabbaikCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Jenis kelamin', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            children: [
+              for (final gender in Gender.values)
+                ChoiceChip(
+                  label: Text(gender.label),
+                  selected: chosen == gender,
+                  onSelected: (_) =>
+                      ref.read(genderProvider.notifier).choose(gender),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

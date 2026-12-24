@@ -6,6 +6,7 @@ import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_providers.dart';
 import 'features/prayer_schedule/presentation/location_intro.dart';
+import 'features/profile/presentation/gender_gate.dart';
 
 /// The root widget. It connects the theme and the router, both read from
 /// Riverpod providers.
@@ -22,7 +23,9 @@ class LabbaikApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(useGoogleFonts: useGoogleFonts),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) => LocationIntroGate(child: child!),
+      // The gender question comes first; the location screen waits below it.
+      builder: (context, child) =>
+          GenderGate(child: LocationIntroGate(child: child!)),
     );
   }
 }

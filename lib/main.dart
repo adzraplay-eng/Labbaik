@@ -7,6 +7,7 @@ import 'core/services/backend/backend_status.dart';
 import 'features/authentication/data/firebase_auth_repository.dart';
 import 'features/authentication/presentation/auth_providers.dart';
 import 'features/prayer_schedule/presentation/location_intro.dart';
+import 'features/profile/application/gender_provider.dart';
 
 /// Entry point of Labbaik.
 ///
@@ -29,6 +30,7 @@ Future<void> main() async {
     ProviderScope(
       overrides: [
         locationIntroProvider.overrideWithValue(true),
+        genderQuestionProvider.overrideWithValue(true),
         if (connected) ...[
           backendStatusProvider.overrideWithValue(BackendStatus.connected),
           authRepositoryProvider.overrideWithValue(FirebaseAuthRepository()),
