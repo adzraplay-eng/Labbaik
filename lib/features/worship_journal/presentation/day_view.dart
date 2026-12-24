@@ -205,6 +205,9 @@ class _SalatRow extends StatelessWidget {
     Widget status(String text, SalatStatus value) => ChoiceChip(
       key: Key('${prayer.name}-${value.name}'),
       label: Text(text),
+      showCheckmark: false,
+      visualDensity: VisualDensity.compact,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
       selected: entry.status == value,
       // A second tap takes the mark away.
       onSelected: (on) =>
@@ -222,13 +225,16 @@ class _SalatRow extends StatelessWidget {
                 ?.copyWith(color: AppColors.darkGreen),
           ),
           Wrap(
-            spacing: AppSpacing.sm,
+            spacing: AppSpacing.xs + 2,
             children: [
               status('Tepat waktu', SalatStatus.onTime),
               status('Terlambat', SalatStatus.late),
               FilterChip(
                 key: Key('${prayer.name}-jamaah'),
                 label: const Text('Berjamaah'),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 2),
                 selected: entry.jamaah,
                 onSelected: entry.status == SalatStatus.none
                     ? null

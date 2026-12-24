@@ -75,11 +75,10 @@ void main() {
       ),
     };
     final s = summarise(records, weekOf(today), today);
-    // Today counts only the one that is marked.
-    expect(s.expected, 11);
-    expect((s.onTime, s.late, s.unmarked), (2, 1, 8));
+    expect(s.expected, 15);
+    expect((s.onTime, s.late, s.unmarked), (2, 1, 12));
     expect((s.fastingDays, s.dzikirDays, s.pages), (1, 1, 2));
-    expect(s.percent, 27);
+    expect(s.percent, 20);
   });
 
   test('excused days are left out of salat and fasting', () {
@@ -93,7 +92,7 @@ void main() {
       '2026-12-24': const DayRecord(salat: {Prayer.subuh: onTime}),
     };
     final s = summarise(records, weekOf(today), today);
-    expect((s.expected, s.onTime, s.excusedDays), (1, 1, 1));
+    expect((s.expected, s.onTime, s.excusedDays), (5, 1, 1));
     expect((s.fastingDays, s.pages), (0, 4));
   });
 

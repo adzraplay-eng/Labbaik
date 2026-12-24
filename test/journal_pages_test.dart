@@ -170,7 +170,7 @@ void main() {
     await press(tester, find.text('Ringkasan'));
     expect(
       tester.widget<Text>(find.byKey(const Key('journal-percent'))).data,
-      '20%',
+      '10%',
     );
     await press(tester, find.byKey(const Key('day-2026-12-23')));
     expect(find.text('Rabu, 23 Desember 2026'), findsOneWidget);

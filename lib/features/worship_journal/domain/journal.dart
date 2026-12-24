@@ -160,8 +160,7 @@ class JournalSummary {
 }
 
 /// Counts the days of [period] from the first entry of the journal up to
-/// [today]. Days before the journal was started are not held against anyone,
-/// and neither are today's salat that are not marked yet.
+/// [today]. Days before the journal was started are not held against anyone.
 JournalSummary summarise(
   Map<String, DayRecord> records,
   Period period,
@@ -188,8 +187,7 @@ JournalSummary summarise(
       continue;
     }
     if (record.fasting) fasting++;
-    // Today is not over, so its unmarked salat are not held against anyone.
-    expected += key == last ? record.salatDone : Prayer.values.length;
+    expected += Prayer.values.length;
     for (final prayer in Prayer.values) {
       switch (record.salatOf(prayer).status) {
         case SalatStatus.onTime:
