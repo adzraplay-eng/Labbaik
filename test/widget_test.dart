@@ -82,6 +82,7 @@ void main() {
               (f) =>
                   f.route != AppRoutes.prayerTimes &&
                   f.route != AppRoutes.journal &&
+                  f.route != AppRoutes.worshipGuides &&
                   f.route != AppRoutes.dailyPrayers &&
                   f.route != AppRoutes.dhikr,
             )
@@ -144,14 +145,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Panduan Ibadah'));
+      await tester.ensureVisible(find.text('Notifikasi Pengingat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Notifikasi Pengingat'));
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.comingSoon), findsOneWidget);
 
       // Feature page -> its tab -> Home -> (nothing left to go back to).
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();
-      expect(find.text('Panduan Ibadah'), findsOneWidget);
+      expect(find.text('Notifikasi Pengingat'), findsOneWidget);
 
       expect(await tester.binding.handlePopRoute(), isTrue);
       await tester.pumpAndSettle();

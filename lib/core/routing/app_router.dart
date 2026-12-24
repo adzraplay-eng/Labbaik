@@ -18,6 +18,8 @@ import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/sedekah/presentation/sedekah_page.dart';
+import '../../features/worship_guides/presentation/guide_page.dart';
+import '../../features/worship_guides/presentation/guides_page.dart';
 import '../../features/worship_journal/presentation/journal_page.dart';
 import '../../shared/models/feature_link.dart';
 import '../../shared/widgets/feature_placeholder_page.dart';
@@ -81,6 +83,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => const PrayerPage(),
                   ),
                   GoRoute(
+                    path: 'panduan',
+                    builder: (context, state) => const GuidesPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) =>
+                            GuidePage(id: state.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
                     path: 'jurnal',
                     builder: (context, state) => const JournalPage(),
                   ),
@@ -102,6 +115,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           (f) =>
                               f.route != AppRoutes.prayerTimes &&
                               f.route != AppRoutes.journal &&
+                              f.route != AppRoutes.worshipGuides &&
                               f.route != doaSection.basePath &&
                               f.route != dzikirSection.basePath,
                         )

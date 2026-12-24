@@ -39,6 +39,7 @@ const ibadahFeatures = [
     icon: Icons.explore_outlined,
     route: AppRoutes.worshipGuides,
     tone: AppTone.sand,
+    available: true,
   ),
   FeatureLink(
     title: 'Jurnal Ibadah',
