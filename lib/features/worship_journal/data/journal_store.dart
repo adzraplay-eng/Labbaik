@@ -4,13 +4,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/journal.dart';
 
-/// The journals on this phone, one per account. In Phase 6 they move to the
-/// database.
-class JournalStore {
-  static String _key(String uid) => 'journal_$uid';
-
+/// Where the journal of an account is kept.
+abstract interface class JournalData {
   /// Days by "yyyy-MM-dd". Empty for a new journal, null when it cannot be
   /// read; a journal that cannot be read must not be written over.
+  Future<Map<String, DayRecord>?> load(String uid);
+
+  /// Writes one day; null removes it. False when it could not be saved.
+  /// [onRejected] is called if the save is refused later.
+  Future<bool> saveDay(
+    String uid,
+    String date,
+    DayRecord? record, {
+    void Function()? onRejected,
+  });
+
+  /// Removes what this phone holds of the journal.
+  Future<void> delete(String uid);
+}
+
+/// The journals on this phone, one per account. Used when there is no
+/// database.
+class JournalStore implements JournalData {
+  static String _key(String uid) => 'journal_$uid';
+
+  @override
   Future<Map<String, DayRecord>?> load(String uid) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -39,6 +57,24 @@ class JournalStore {
     }
   }
 
+  @override
+  Future<bool> saveDay(
+    String uid,
+    String date,
+    DayRecord? record, {
+    void Function()? onRejected,
+  }) async {
+    final records = await load(uid);
+    if (records == null) return false;
+    if (record == null) {
+      records.remove(date);
+    } else {
+      records[date] = record;
+    }
+    return save(uid, records);
+  }
+
+  @override
   Future<void> delete(String uid) async {
     try {
       final prefs = await SharedPreferences.getInstance();

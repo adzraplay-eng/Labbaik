@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/services/backend/account_cloud.dart';
 import '../../prayer_schedule/domain/prayer.dart' show dateKey;
+import '../data/cloud_journal_store.dart';
 import '../data/journal_store.dart';
 import '../domain/journal.dart';
 
@@ -9,7 +11,12 @@ final journalClockProvider = Provider<DateTime Function()>(
   (ref) => DateTime.now,
 );
 
-final journalStoreProvider = Provider<JournalStore>((ref) => JournalStore());
+final journalStoreProvider = Provider<JournalData>((ref) {
+  final cloud = ref.watch(accountCloudProvider);
+  return cloud == null
+      ? JournalStore()
+      : CloudJournalStore(cloud, JournalStore());
+});
 
 class JournalState {
   const JournalState({
@@ -47,6 +54,12 @@ class JournalNotifier extends Notifier<JournalState> {
   /// Saves run one after another, so an older one never lands last.
   Future<void> _saving = Future.value();
 
+  /// Days changed but not yet saved.
+  final _unsaved = <String>{};
+
+  /// Days the server refused.
+  final _refused = <String>{};
+
   @override
   JournalState build() {
     loaded = _load();
@@ -82,22 +95,45 @@ class JournalNotifier extends Notifier<JournalState> {
       saveFailed: state.saveFailed,
       records: records,
     );
+    _unsaved.add(key);
     await retrySave();
   }
 
-  /// Writes the journal as it is now.
+  /// Writes the changed days as they are now.
   Future<void> retrySave() {
     final store = ref.read(journalStoreProvider);
     return _saving = _saving.then((_) async {
       if (!ref.mounted || !state.ready) return;
-      final saved = await store.save(uid, state.records);
-      if (ref.mounted && state.saveFailed == saved) {
-        state = JournalState(
-          ready: true,
-          saveFailed: !saved,
-          records: state.records,
+      var saved = true;
+      for (final date in [..._unsaved]) {
+        _unsaved.remove(date);
+        _refused.remove(date);
+        final ok = await store.saveDay(
+          uid,
+          date,
+          state.records[date],
+          onRejected: () {
+            _unsaved.add(date);
+            _refused.add(date);
+            _setSaveFailed(true);
+          },
         );
+        if (!ok) {
+          _unsaved.add(date);
+          saved = false;
+        }
+        if (!ref.mounted) return;
       }
+      _setSaveFailed(!saved || _refused.isNotEmpty);
     });
+  }
+
+  void _setSaveFailed(bool failed) {
+    if (!ref.mounted || state.saveFailed == failed) return;
+    state = JournalState(
+      ready: true,
+      saveFailed: failed,
+      records: state.records,
+    );
   }
 }
