@@ -53,3 +53,7 @@ ios/Runner/GoogleService-Info.plist
 
 # graphify knowledge graph (generated)
 graphify-out/
+
+# Rules tests
+rules_test/node_modules/
+*-debug.log

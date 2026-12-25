@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Everything is denied unless a rule below allows it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Every write carries the server's time.
+    function stamped(data) {
+      return data.updatedAt == request.time;
+    }
+
+    function shortList(data, field) {
+      return !(field in data)
+        || (data[field] is list && data[field].size() <= 2000);
+    }
+
+    // Bookmarks.
+    function validUser(data) {
+      return data.keys().hasOnly(
+          ['savedDoa', 'savedAyah', 'savedHadith', 'updatedAt'])
+        && stamped(data)
+        && shortList(data, 'savedDoa')
+        && shortList(data, 'savedAyah')
+        && shortList(data, 'savedHadith');
+    }
+
+    // One journal day, as written by DayRecord.toJson.
+    function validDay(data) {
+      return data.keys().hasOnly(['salat', 'excused', 'fasting', 'dzikirPagi',
+          'dzikirPetang', 'pages', 'note', 'updatedAt'])
+        && stamped(data)
+        && data.salat is map
+        && data.salat.keys().hasOnly(
+          ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'])
+        && data.excused is bool
+        && data.fasting is bool
+        && data.dzikirPagi is bool
+        && data.dzikirPetang is bool
+        && data.pages is int
+        && data.pages >= 0
+        // The app allows 1000 characters as people count them; an emoji can
+        // be several here.
+        && data.note is string
+        && data.note.size() <= 4000;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && validUser(request.resource.data);
+
+      match /worship_journals/{date} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && validDay(request.resource.data);
+      }
+    }
+
+    // Roles are set by hand in the Firebase console, never from an app.
+    match /roles/{uid} {
+      allow get: if isOwner(uid);
+    }
+  }
+}
