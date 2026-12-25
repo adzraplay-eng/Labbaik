@@ -1,0 +1,77 @@
+import 'dart:async';
+
+import 'package:labbaik/core/services/backend/account_cloud.dart';
+
+/// An in-memory [AccountCloud].
+class FakeAccountCloud implements AccountCloud {
+  /// Server reads throw and writes never finish. Changes still show in the
+  /// local copy, as with Firestore.
+  bool offline = false;
+
+  /// The server refuses writes.
+  bool reject = false;
+
+  final journals = <String, Map<String, Day>>{};
+  final lists = <String, Map<String, List<String>>>{};
+  final _changes = StreamController<void>.broadcast();
+
+  Future<void> _write(void Function() change) {
+    if (reject) return Future.error(Exception('refused'));
+    change();
+    _changes.add(null);
+    return offline ? Completer<void>().future : Future.value();
+  }
+
+  @override
+  Future<Map<String, Day>> days(String uid, {bool serverOnly = false}) async {
+    if (offline && serverOnly) throw Exception('offline');
+    return {...?journals[uid]};
+  }
+
+  @override
+  Future<void> setDay(String uid, String date, Day? day) => _write(() {
+    final journal = journals.putIfAbsent(uid, () => {});
+    if (day == null) {
+      journal.remove(date);
+    } else {
+      journal[date] = day;
+    }
+  });
+
+  List<String> _list(String uid, String field) =>
+      lists.putIfAbsent(uid, () => {}).putIfAbsent(field, () => []);
+
+  @override
+  Stream<List<String>> bookmarks(String uid, String field) {
+    late final StreamController<List<String>> out;
+    StreamSubscription<void>? sub;
+    out = StreamController<List<String>>(
+      onListen: () {
+        out.add([..._list(uid, field)]);
+        sub = _changes.stream.listen((_) => out.add([..._list(uid, field)]));
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return out.stream;
+  }
+
+  @override
+  Future<void> addBookmarks(String uid, String field, List<String> ids) =>
+      _write(() {
+        final list = _list(uid, field);
+        list.addAll(ids.where((id) => !list.contains(id)));
+      });
+
+  @override
+  Future<void> removeBookmark(String uid, String field, String id) =>
+      _write(() => _list(uid, field).remove(id));
+
+  @override
+  Future<void> deleteAll(String uid) async {
+    if (offline) throw Exception('offline');
+    await _write(() {
+      journals.remove(uid);
+      lists.remove(uid);
+    });
+  }
+}

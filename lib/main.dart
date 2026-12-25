@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/services/backend/account_cloud.dart';
 import 'core/services/backend/backend_status.dart';
+import 'core/services/backend/firestore_account_cloud.dart';
 import 'features/authentication/data/firebase_auth_repository.dart';
 import 'features/authentication/presentation/auth_providers.dart';
 import 'features/prayer_schedule/presentation/location_intro.dart';
@@ -34,6 +36,7 @@ Future<void> main() async {
         if (connected) ...[
           backendStatusProvider.overrideWithValue(BackendStatus.connected),
           authRepositoryProvider.overrideWithValue(FirebaseAuthRepository()),
+          accountCloudProvider.overrideWithValue(FirestoreAccountCloud()),
         ],
       ],
       child: const LabbaikApp(),

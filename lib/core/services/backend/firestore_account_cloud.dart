@@ -1,0 +1,68 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'account_cloud.dart';
+import 'backend_collections.dart';
+
+/// [AccountCloud] on Cloud Firestore. Firestore keeps its own copy on the
+/// phone and sends offline changes when the internet is back.
+class FirestoreAccountCloud implements AccountCloud {
+  FirestoreAccountCloud([FirebaseFirestore? firestore])
+    : _db = firestore ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
+
+  DocumentReference<Map<String, dynamic>> _user(String uid) =>
+      _db.collection(BackendCollections.users).doc(uid);
+
+  CollectionReference<Map<String, dynamic>> _journal(String uid) =>
+      _user(uid).collection(BackendCollections.worshipJournals);
+
+  @override
+  Future<Map<String, Day>> days(String uid, {bool serverOnly = false}) async {
+    final snapshot = await _journal(uid).get(
+      serverOnly ? const GetOptions(source: Source.server) : const GetOptions(),
+    );
+    return {for (final doc in snapshot.docs) doc.id: doc.data()};
+  }
+
+  @override
+  Future<void> setDay(String uid, String date, Day? day) {
+    final doc = _journal(uid).doc(date);
+    if (day == null) return doc.delete();
+    return doc.set({...day, 'updatedAt': FieldValue.serverTimestamp()});
+  }
+
+  @override
+  Stream<List<String>> bookmarks(String uid, String field) => _user(uid)
+      .snapshots()
+      .map((doc) => [...?(doc.data()?[field] as List?)?.whereType<String>()]);
+
+  @override
+  Future<void> addBookmarks(String uid, String field, List<String> ids) =>
+      _write(uid, field, FieldValue.arrayUnion(ids));
+
+  @override
+  Future<void> removeBookmark(String uid, String field, String id) =>
+      _write(uid, field, FieldValue.arrayRemove([id]));
+
+  Future<void> _write(String uid, String field, FieldValue value) => _user(uid)
+      .set({
+        field: value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+  @override
+  Future<void> deleteAll(String uid) async {
+    final days = await _journal(uid)
+        .get(const GetOptions(source: Source.server));
+    // A batch takes at most 500 changes.
+    for (var start = 0; start < days.docs.length; start += 500) {
+      final batch = _db.batch();
+      for (final doc in days.docs.skip(start).take(500)) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+    }
+    await _user(uid).delete();
+  }
+}
