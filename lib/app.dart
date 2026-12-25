@@ -5,6 +5,9 @@ import 'core/constants/app_strings.dart';
 import 'core/routing/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_providers.dart';
+import 'features/daily_prayers/application/saved_doa_provider.dart';
+import 'features/islamic_knowledge/application/ayah_provider.dart';
+import 'features/islamic_knowledge/application/hadith_provider.dart';
 import 'features/prayer_schedule/presentation/location_intro.dart';
 import 'features/profile/presentation/gender_gate.dart';
 
@@ -16,6 +19,12 @@ class LabbaikApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final useGoogleFonts = ref.watch(useGoogleFontsProvider);
+    // Kept alive so guest bookmarks move to the account right at sign-in,
+    // not only once their screen is opened.
+    ref
+      ..listen(savedDoaProvider, (_, _) {})
+      ..listen(savedAyahProvider, (_, _) {})
+      ..listen(savedHadithProvider, (_, _) {});
     return MaterialApp.router(
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,

@@ -8,6 +8,9 @@ class FakeAccountCloud implements AccountCloud {
   /// local copy, as with Firestore.
   bool offline = false;
 
+  /// The phone has no online copy yet, as on a new phone.
+  bool cacheEmpty = false;
+
   /// The server refuses writes.
   bool reject = false;
 
@@ -25,6 +28,7 @@ class FakeAccountCloud implements AccountCloud {
   @override
   Future<Map<String, Day>> days(String uid, {bool serverOnly = false}) async {
     if (offline && serverOnly) throw Exception('offline');
+    if (offline && cacheEmpty) return {};
     return {...?journals[uid]};
   }
 

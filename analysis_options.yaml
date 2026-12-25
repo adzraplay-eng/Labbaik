@@ -14,6 +14,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # npm packages for the rules tests ship Dart templates.
+    - rules_test/**
 
 linter:
   # The lint rules applied to this project can be customized in the

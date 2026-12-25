@@ -55,14 +55,16 @@ class FirestoreAccountCloud implements AccountCloud {
   Future<void> deleteAll(String uid) async {
     final days = await _journal(uid)
         .get(const GetOptions(source: Source.server));
-    // A batch takes at most 500 changes.
-    for (var start = 0; start < days.docs.length; start += 500) {
-      final batch = _db.batch();
-      for (final doc in days.docs.skip(start).take(500)) {
-        batch.delete(doc.reference);
-      }
-      await batch.commit();
+    // Transactions, not batches: a transaction fails without the server, while
+    // a batch would wait and delete later, after the app said it had not.
+    // Each takes at most 500 changes.
+    final docs = [for (final doc in days.docs) doc.reference, _user(uid)];
+    for (var start = 0; start < docs.length; start += 500) {
+      await _db.runTransaction((transaction) async {
+        for (final doc in docs.skip(start).take(500)) {
+          transaction.delete(doc);
+        }
+      });
     }
-    await _user(uid).delete();
   }
 }

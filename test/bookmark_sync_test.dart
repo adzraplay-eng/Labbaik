@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:labbaik/app.dart';
 import 'package:labbaik/core/services/backend/account_cloud.dart';
+import 'package:labbaik/core/theme/theme_providers.dart';
 import 'package:labbaik/features/authentication/presentation/auth_providers.dart';
 import 'package:labbaik/features/daily_prayers/application/saved_doa_provider.dart';
 import 'package:labbaik/features/islamic_knowledge/application/hadith_provider.dart';
@@ -78,6 +80,46 @@ void main() {
     expect(c.read(savedDoaProvider), isEmpty);
     await signIn('b@x.id');
     expect(c.read(savedDoaProvider), isEmpty);
+  });
+
+  test('a refused move is kept for that account and sent again', () async {
+    SharedPreferences.setMockInitialValues({
+      'saved_doa_ids': ['doa1'],
+    });
+    cloud.reject = true;
+    await start();
+    await signIn('a@x.id');
+    await auth.signOut();
+    await pumpEventQueue();
+
+    cloud.reject = false;
+    await signIn('b@x.id');
+    expect(cloud.lists['b@x.id']?['savedDoa'] ?? [], isEmpty);
+    await auth.signOut();
+    await signIn('a@x.id');
+    expect(cloud.lists['a@x.id']!['savedDoa'], ['doa1']);
+  });
+
+  testWidgets('bookmarks move at sign-in without opening their screens', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'saved_hadith_ids': ['7'],
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          useGoogleFontsProvider.overrideWithValue(false),
+          accountCloudProvider.overrideWithValue(cloud),
+          authRepositoryProvider.overrideWithValue(auth),
+        ],
+        child: const LabbaikApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await auth.signIn(email: 'a@x.id', password: 'rahasia123');
+    await tester.pumpAndSettle();
+    expect(cloud.lists['a@x.id']!['savedHadith'], ['7']);
   });
 
   test('saving and removing offline shows at once', () async {

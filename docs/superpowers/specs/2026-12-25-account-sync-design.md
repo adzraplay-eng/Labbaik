@@ -48,13 +48,16 @@ writes Firestore instead of shared preferences. A write never waits for the
 server, so offline writing does not hang. If two phones change the same day,
 the last write wins. A journal that cannot be read is never written over.
 
-**Journal already on the phone.** Uploaded once per account. A day is uploaded
-only if the server has no entry for it, so this needs one successful read from
-the server first. Until then the phone's journal stays as it is and is shown.
-The phone copy is removed only after the upload succeeds.
+**First use on a phone.** Nothing online is written until this phone has read
+the account from the server once. Until then the journal on the phone is shown
+and edited on the phone only; with nothing on the phone it says the journal
+cannot be read and offers a retry. After that read, phone days are uploaded if
+the account has none for that date, days edited while waiting replace the
+account's, and the phone copy is removed once the server confirms. The upload
+is tried when the journal loads, so at the latest at the next app start.
 
 **Bookmarks.** Guests keep them on the phone, as now. At sign-in they are added
-to the account and removed from the phone, so the next account on that phone
+to the account (kept for that account on the phone until the server confirms), so the next account on that phone
 does not get them. After sign-out the guest list starts empty. Adding and
 removing changes single ids, so two phones do not overwrite each other's list.
 

@@ -38,22 +38,31 @@ class BookmarkStore {
   final AccountCloud? cloud;
   final String? uid;
 
+  /// Guest ids on their way into one account, so a refused or interrupted
+  /// move is sent again, and only to that account.
+  String _pendingKey(String uid) => '${prefsKey}_pending_$uid';
+
   Stream<List<String>> watch() async* {
     final cloud = this.cloud, uid = this.uid;
     if (cloud == null || uid == null) {
-      yield await _phone();
+      yield await _read(prefsKey);
       return;
     }
-    final guest = await _phone();
-    if (guest.isNotEmpty) {
-      // Not awaited: offline it only finishes once the server is reached,
-      // and Firestore keeps the change until then.
+    final pendingKey = _pendingKey(uid);
+    final guest = await _read(prefsKey);
+    final pending = {...await _read(pendingKey), ...guest}.toList();
+    if (pending.isNotEmpty) {
+      await _write(pendingKey, pending);
+      await _write(prefsKey, const []);
+      // Not awaited: offline it only finishes once the server is reached.
       unawaited(
         cloud
-            .addBookmarks(uid, field, guest)
-            .catchError((Object _) => _write(guest)),
+            .addBookmarks(uid, field, pending)
+            .then((_) => _forget(pendingKey, pending))
+            .catchError((Object _) {
+              // Kept for the next time.
+            }),
       );
-      await _write(const []);
     }
     yield* cloud.bookmarks(uid, field);
   }
@@ -61,11 +70,12 @@ class BookmarkStore {
   Future<void> setSaved(String id, bool saved) async {
     final cloud = this.cloud, uid = this.uid;
     if (cloud == null || uid == null) {
-      final list = await _phone();
+      final list = await _read(prefsKey);
       list.remove(id);
-      await _write([...list, if (saved) id]);
+      await _write(prefsKey, [...list, if (saved) id]);
       return;
     }
+    if (!saved) await _forget(_pendingKey(uid), [id]);
     unawaited(
       (saved
               ? cloud.addBookmarks(uid, field, [id])
@@ -76,27 +86,33 @@ class BookmarkStore {
     );
   }
 
-  Future<List<String>> _phone() async {
+  Future<List<String>> _read(String key) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return [...?prefs.getStringList(prefsKey)];
+      return [...?prefs.getStringList(key)];
     } catch (_) {
       // Unreadable or wrong-typed data: start with an empty list.
       return [];
     }
   }
 
-  Future<void> _write(List<String> ids) async {
+  Future<void> _write(String key, List<String> ids) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (ids.isEmpty) {
-        await prefs.remove(prefsKey);
+        await prefs.remove(key);
       } else {
-        await prefs.setStringList(prefsKey, ids);
+        await prefs.setStringList(key, ids);
       }
     } catch (_) {
       // Saving failed. The bookmark stays until the app closes.
     }
+  }
+
+  Future<void> _forget(String key, List<String> ids) async {
+    final left = await _read(key);
+    left.removeWhere(ids.contains);
+    await _write(key, left);
   }
 
   /// Passes every list to [onData] until [ref] is rebuilt. The returned future

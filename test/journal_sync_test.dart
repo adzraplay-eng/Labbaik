@@ -82,6 +82,8 @@ void main() {
   });
 
   test('an edit returns while offline', () async {
+    // The journal was opened online before.
+    await loaded(container());
     cloud.offline = true;
     final c = container();
     final notifier = await loaded(c);
@@ -90,6 +92,43 @@ void main() {
         .timeout(const Duration(seconds: 2));
     expect(cloud.journals['a']!['2026-12-24']!['pages'], 3);
     expect(c.read(journalProvider('a')).saveFailed, isFalse);
+  });
+
+  test('a new phone offline cannot write over days it has not seen', () async {
+    cloud.journals['a'] = {'2026-12-24': day(9)};
+    cloud
+      ..offline = true
+      ..cacheEmpty = true;
+    final c = container();
+    final notifier = await loaded(c);
+    expect(c.read(journalProvider('a')).failed, isTrue);
+    await notifier.edit(today, (d) => d.copyWith(pages: 1));
+    expect(cloud.journals['a']!['2026-12-24']!['pages'], 9);
+  });
+
+  test('an edit made before the first upload wins and is uploaded', () async {
+    await onPhone({'2026-12-24': const DayRecord(pages: 1)});
+    cloud.journals['a'] = {'2026-12-24': day(9)};
+    cloud.offline = true;
+    final notifier = await loaded(container());
+    await notifier.edit(today, (d) => d.copyWith(pages: 5));
+    expect(await JournalStore().load('a'), hasLength(1));
+
+    cloud.offline = false;
+    await loaded(container());
+    expect(cloud.journals['a']!['2026-12-24']!['pages'], 5);
+    expect(await JournalStore().load('a'), isEmpty);
+  });
+
+  test('a bad server day keeps the phone copy', () async {
+    await onPhone({'2026-12-24': const DayRecord(pages: 1)});
+    cloud.journals['a'] = {
+      '2026-12-24': {'pages': 'many'},
+    };
+    final c = container();
+    await loaded(c);
+    expect(c.read(journalProvider('a')).failed, isTrue);
+    expect(await JournalStore().load('a'), hasLength(1));
   });
 
   test('a refused write is reported and retry clears it', () async {
