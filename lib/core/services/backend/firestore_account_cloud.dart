@@ -33,6 +33,12 @@ class FirestoreAccountCloud implements AccountCloud {
   }
 
   @override
+  Stream<Map<String, Day>> materials() => _db
+      .collection(BackendCollections.paiMaterials)
+      .snapshots()
+      .map((all) => {for (final doc in all.docs) doc.id: doc.data()});
+
+  @override
   Stream<List<String>> bookmarks(String uid, String field) => _user(uid)
       .snapshots()
       .map((doc) => [...?(doc.data()?[field] as List?)?.whereType<String>()]);

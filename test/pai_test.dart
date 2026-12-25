@@ -25,7 +25,7 @@ void main() {
     await tester.tap(find.text('Kelas X'));
     await tester.pumpAndSettle();
     expect(find.text('PowerPoint'), findsNothing);
-    expect(find.text('9 presentasi'), findsOneWidget);
+    expect(find.text('9 materi'), findsOneWidget);
     await tester.tap(find.text('Materi PAI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(paiDecks.first.title));
@@ -108,7 +108,7 @@ void main() {
   testWidgets('a class without slides stays empty', (tester) async {
     await open(tester, '${AppRoutes.paiMaterials}/XI');
     expect(find.text('Belum tersedia'), findsWidgets);
-    expect(find.textContaining('presentasi'), findsNothing);
+    expect(find.textContaining(' materi'), findsNothing);
   });
 
   testWidgets('an unknown class or deck shows a list instead', (tester) async {

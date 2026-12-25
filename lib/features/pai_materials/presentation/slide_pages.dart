@@ -1,40 +1,71 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../shared/widgets/feature_tile.dart';
+import '../application/materials_provider.dart';
 import '../domain/deck.dart';
+import '../domain/pai_material.dart';
 
-/// The slide decks of one class.
-class DeckListPage extends StatelessWidget {
-  const DeckListPage({super.key, required this.grade, required this.decks});
+/// One section of a class: the bundled slide decks, then what the admins
+/// published, newest first. Changes show while the page is open.
+class SectionPage extends ConsumerWidget {
+  const SectionPage({
+    super.key,
+    required this.grade,
+    required this.section,
+    required this.decks,
+  });
 
   final String grade;
+  final PaiSection section;
   final List<Deck> decks;
 
+  Future<void> _open(BuildContext context, WidgetRef ref, String link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await ref.read(linkOpenerProvider)(link)) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Tautan tidak bisa dibuka.')),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Materi PAI Kelas $grade')),
-      body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          itemCount: decks.length,
-          separatorBuilder: (_, _) =>
-              const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-          itemBuilder: (context, index) {
-            final deck = decks[index];
-            return FeatureTile(
-              title: deck.title,
-              subtitle: '${deck.pages} slide',
-              icon: Icons.slideshow_outlined,
-              onTap: () => context.go(
-                '${AppRoutes.paiMaterials}/$grade/materi/${deck.id}',
-              ),
-            );
-          },
+  Widget build(BuildContext context, WidgetRef ref) {
+    final online = [
+      for (final m in ref.watch(materialsProvider).value ?? <PaiMaterial>[])
+        if (m.grade == grade && m.section == section) m,
+    ];
+    final tiles = [
+      for (final deck in decks)
+        FeatureTile(
+          title: deck.title,
+          subtitle: '${deck.pages} slide',
+          icon: Icons.slideshow_outlined,
+          onTap: () =>
+              context.go('${AppRoutes.paiMaterials}/$grade/materi/${deck.id}'),
         ),
+      for (final material in online)
+        FeatureTile(
+          title: material.title,
+          subtitle: material.summary,
+          icon: Icons.open_in_new,
+          onTap: () => _open(context, ref, material.link),
+        ),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: Text('${section.label} Kelas $grade')),
+      body: SafeArea(
+        child: tiles.isEmpty
+            ? const Center(child: Text('Belum tersedia'))
+            : ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                itemCount: tiles.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+                itemBuilder: (_, index) => tiles[index],
+              ),
       ),
     );
   }

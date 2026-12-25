@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,19 +6,11 @@ import '../../../core/constants/app_spacing.dart';
 import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/feature_tile.dart';
+import '../application/materials_provider.dart';
 import '../data/deck_data.dart';
+import '../domain/pai_material.dart';
 
 const paiGrades = ['X', 'XI', 'XII'];
-
-/// What every class page holds. A section is empty until the real files or
-/// links are supplied; nothing here is made up.
-const _sections = [
-  ('Materi PAI', Icons.menu_book_outlined),
-  ('Rangkuman', Icons.summarize_outlined),
-  ('Quizizz', Icons.quiz_outlined),
-  ('Kisi-kisi STS', Icons.checklist_outlined),
-  ('Kisi-kisi SAS', Icons.fact_check_outlined),
-];
 
 /// The list of classes.
 class PaiPage extends StatelessWidget {
@@ -41,34 +34,49 @@ class PaiPage extends StatelessWidget {
   }
 }
 
-/// The learning page of one class.
-class PaiGradePage extends StatelessWidget {
+/// The learning page of one class. A section shows "Belum tersedia" until it
+/// has a bundled deck or something published from the admin dashboard.
+class PaiGradePage extends ConsumerWidget {
   const PaiGradePage({super.key, required this.grade});
 
   final String grade;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final materials = ref.watch(materialsProvider);
     final decks = paiDecks.where((d) => d.grade == grade).length;
     return _PaiScaffold(
       title: 'Kelas $grade',
       children: [
-        for (final (title, icon) in _sections)
-          if (title == 'Materi PAI' && decks > 0)
-            FeatureTile(
-              title: title,
-              subtitle: '$decks presentasi',
-              icon: icon,
-              tone: AppTone.mint,
-              onTap: () =>
-                  context.go('${AppRoutes.paiMaterials}/$grade/materi'),
-            )
-          else
-            // No onTap: there is nothing to open yet.
-            FeatureTile(title: title, subtitle: 'Belum tersedia', icon: icon),
+        for (final section in PaiSection.values)
+          _tile(
+            context,
+            section,
+            (materials.value ?? const [])
+                    .where((m) => m.grade == grade && m.section == section)
+                    .length +
+                (section == PaiSection.materi ? decks : 0),
+            materials.hasError ? 'Tidak bisa dimuat' : 'Belum tersedia',
+          ),
       ],
     );
   }
+
+  Widget _tile(
+    BuildContext context,
+    PaiSection section,
+    int count,
+    String empty,
+  ) => FeatureTile(
+    title: section.label,
+    subtitle: count == 0 ? empty : '$count materi',
+    icon: section.icon,
+    tone: count == 0 ? null : AppTone.mint,
+    // No onTap when empty: there is nothing to open yet.
+    onTap: count == 0
+        ? null
+        : () => context.go('${AppRoutes.paiMaterials}/$grade/${section.slug}'),
+  );
 }
 
 class _PaiScaffold extends StatelessWidget {

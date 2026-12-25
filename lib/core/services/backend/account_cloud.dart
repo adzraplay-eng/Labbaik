@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// One journal day as stored in the database.
 typedef Day = Map<String, dynamic>;
 
-/// The only door to the signed-in user's online data. Every call is limited
-/// to [uid]'s own documents; the database rules enforce the same.
+/// The app's only door to the database. Calls with a [uid] are limited to
+/// that user's own documents; the database rules enforce the same.
 ///
 /// Write futures complete only when the server has the change, so they never
 /// complete while offline. The screens must not wait for them.
@@ -20,6 +20,9 @@ abstract interface class AccountCloud {
   Stream<List<String>> bookmarks(String uid, String field);
   Future<void> addBookmarks(String uid, String field, List<String> ids);
   Future<void> removeBookmark(String uid, String field, String id);
+
+  /// The PAI materials the admins published, by id, now and on every change.
+  Stream<Map<String, Day>> materials();
 
   /// Removes everything stored for [uid]. Needs the server.
   Future<void> deleteAll(String uid);

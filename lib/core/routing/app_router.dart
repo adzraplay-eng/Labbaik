@@ -22,6 +22,7 @@ import '../../features/islamic_knowledge/presentation/ayah_page.dart';
 import '../../features/islamic_knowledge/presentation/saved_ayat_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
 import '../../features/pai_materials/data/deck_data.dart';
+import '../../features/pai_materials/domain/pai_material.dart';
 import '../../features/pai_materials/presentation/pai_pages.dart';
 import '../../features/pai_materials/presentation/slide_pages.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
@@ -214,16 +215,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         routes: [
                           GoRoute(
                             path: 'materi',
-                            builder: (context, state) {
-                              final grade = state.pathParameters['grade']!;
-                              return DeckListPage(
-                                grade: grade,
-                                decks: [
-                                  for (final deck in paiDecks)
-                                    if (deck.grade == grade) deck,
-                                ],
-                              );
-                            },
+                            builder: (context, state) => _sectionPage(
+                              state.pathParameters['grade']!,
+                              'materi',
+                            ),
                             routes: [
                               GoRoute(
                                 path: ':deck',
@@ -244,6 +239,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                                 },
                               ),
                             ],
+                          ),
+                          GoRoute(
+                            path: ':section',
+                            builder: (context, state) => _sectionPage(
+                              state.pathParameters['grade']!,
+                              state.pathParameters['section']!,
+                            ),
                           ),
                         ],
                       ),
@@ -306,6 +308,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   });
   return router;
 });
+
+/// The list of one section of a class. An unknown class or section falls back
+/// to the class list.
+Widget _sectionPage(String grade, String slug) {
+  final section = PaiSection.bySlug(slug);
+  if (section == null || !paiGrades.contains(grade)) return const PaiPage();
+  return SectionPage(
+    grade: grade,
+    section: section,
+    decks: [
+      if (section == PaiSection.materi)
+        for (final deck in paiDecks)
+          if (deck.grade == grade) deck,
+    ],
+  );
+}
 
 /// One "coming soon" page per feature. Phase 5 swaps each for the real screen.
 List<GoRoute> _featureRoutes(String base, List<FeatureLink> links) => [

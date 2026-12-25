@@ -15,6 +15,33 @@ class FakeAccountCloud implements AccountCloud {
   bool reject = false;
 
   final journals = <String, Map<String, Day>>{};
+  final published = <String, Day>{};
+
+  /// What the admin dashboard does.
+  void publish(String id, Day data) {
+    published[id] = data;
+    _changes.add(null);
+  }
+
+  void unpublish(String id) {
+    published.remove(id);
+    _changes.add(null);
+  }
+
+  @override
+  Stream<Map<String, Day>> materials() {
+    late final StreamController<Map<String, Day>> out;
+    StreamSubscription<void>? sub;
+    out = StreamController<Map<String, Day>>(
+      onListen: () {
+        out.add({...published});
+        sub = _changes.stream.listen((_) => out.add({...published}));
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return out.stream;
+  }
+
   final lists = <String, Map<String, List<String>>>{};
   final _changes = StreamController<void>.broadcast();
 
