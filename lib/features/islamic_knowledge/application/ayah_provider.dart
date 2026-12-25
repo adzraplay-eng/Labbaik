@@ -42,5 +42,5 @@ final ayahProvider = FutureProvider.autoDispose.family<Ayah, AyahRef>((
 
 /// The bookmarked ayat, oldest first, as "surah:ayah".
 final savedAyahProvider = NotifierProvider<SavedKeys, List<String>>(
-  () => SavedKeys('saved_ayah_keys'),
+  () => SavedKeys('saved_ayah_keys', 'savedAyah'),
 );

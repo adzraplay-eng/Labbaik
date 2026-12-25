@@ -40,5 +40,5 @@ final hadithProvider = FutureProvider.autoDispose.family<Hadith, int>((
 
 /// The bookmarked hadith ids, oldest first.
 final savedHadithProvider = NotifierProvider<SavedKeys, List<String>>(
-  () => SavedKeys('saved_hadith_ids'),
+  () => SavedKeys('saved_hadith_ids', 'savedHadith'),
 );
