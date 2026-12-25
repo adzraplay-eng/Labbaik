@@ -18,6 +18,7 @@ abstract final class BackendCollections {
   static const String hadithDaily = 'hadith_daily';
   static const String prophetStories = 'prophet_stories';
   static const String paiMaterials = 'pai_materials';
+  static const String paiFiles = 'pai_files';
   static const String dailyPrayers = 'daily_prayers';
   static const String worshipGuides = 'worship_guides';
   static const String prayerPreferences = 'prayer_preferences';

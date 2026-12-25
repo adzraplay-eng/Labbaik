@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc,
+  Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 
 let env;
@@ -214,4 +214,36 @@ test('bad materials are refused', async () => {
   for (const data of bad) {
     await assertFails(setDoc(doc(ana(), 'pai_materials/a'), data));
   }
+});
+
+// ---- PDF uploads ----
+
+const piece = (bytes = 10) => ({ data: Bytes.fromUint8Array(new Uint8Array(bytes)) });
+const pdf = (change = {}) =>
+  material({ link: '', fileId: 'f1', fileName: 'iman.pdf', fileParts: 2, ...change });
+const part = (db, n = '0') => doc(db, 'pai_files/f1/parts', n);
+
+test('an unlocked admin stores a PDF, and everyone may read it', async () => {
+  await seedAdmin({ sessionAge: 0 });
+  await assertSucceeds(setDoc(part(ana()), piece(900000)));
+  await assertSucceeds(setDoc(doc(ana(), 'pai_materials/a'), pdf()));
+  await assertSucceeds(getDoc(part(guest())));
+  await assertSucceeds(deleteDoc(part(ana())));
+});
+
+test('PDF pieces need both locks and stay within limits', async () => {
+  await seedAdmin();
+  await assertFails(setDoc(part(ana()), piece()));
+  await assertFails(setDoc(part(budi()), piece()));
+  await unlock(ana(), 'ana');
+  await assertFails(setDoc(part(ana()), piece(900001)));
+  await assertFails(setDoc(part(ana(), '18'), piece()));
+  await assertFails(setDoc(part(ana()), { data: 'teks' }));
+  await assertFails(setDoc(part(ana()), { ...piece(), extra: 1 }));
+  const item = doc(ana(), 'pai_materials/a');
+  await assertFails(setDoc(item, pdf({ fileParts: 19 })));
+  await assertFails(setDoc(item, pdf({ fileParts: 0 })));
+  await assertFails(setDoc(item, pdf({ fileName: '' })));
+  await assertFails(setDoc(item, material({ link: '' })));
+  await assertFails(setDoc(item, pdf({ link: 'https://x.id' })));
 });

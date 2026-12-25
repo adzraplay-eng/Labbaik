@@ -20,6 +20,7 @@ Map<String, dynamic> material(String title, String grade, String section) => {
 };
 
 final opened = <String>[];
+final pdfs = <(String, List<int>)>[];
 
 Future<void> open(
   WidgetTester tester,
@@ -28,10 +29,15 @@ Future<void> open(
   bool canOpen = true,
 }) async {
   opened.clear();
+  pdfs.clear();
   final container = ProviderContainer(
     overrides: [
       useGoogleFontsProvider.overrideWithValue(false),
       accountCloudProvider.overrideWithValue(cloud),
+      pdfOpenerProvider.overrideWithValue((name, bytes) async {
+        pdfs.add((name, bytes));
+        return canOpen;
+      }),
       linkOpenerProvider.overrideWithValue((url) async {
         opened.add(url);
         return canOpen;
@@ -102,6 +108,41 @@ void main() {
       });
     await open(tester, cloud, '${AppRoutes.paiMaterials}/XI');
     expect(find.text('Belum tersedia'), findsNWidgets(5));
+  });
+
+  Map<String, dynamic> pdf(String title) => {
+    ...material(title, 'X', 'Rangkuman'),
+    'link': '',
+    'fileId': 'f1',
+    'fileName': 'iman.pdf',
+    'fileParts': 2,
+  };
+
+  testWidgets('an uploaded PDF is put together and opened', (tester) async {
+    final cloud = FakeAccountCloud()
+      ..files['f1'] = [
+        [1, 2],
+        [3],
+      ]
+      ..publish('a', pdf('Berkas'));
+    await open(tester, cloud, '${AppRoutes.paiMaterials}/X/rangkuman');
+    await tester.tap(find.text('Berkas'));
+    await tester.pumpAndSettle();
+    expect(pdfs.single.$1, 'iman.pdf');
+    expect(pdfs.single.$2, [1, 2, 3]);
+  });
+
+  testWidgets('a PDF with a missing piece says so', (tester) async {
+    final cloud = FakeAccountCloud()
+      ..files['f1'] = [
+        [1],
+      ]
+      ..publish('a', pdf('Berkas'));
+    await open(tester, cloud, '${AppRoutes.paiMaterials}/X/rangkuman');
+    await tester.tap(find.text('Berkas'));
+    await tester.pumpAndSettle();
+    expect(pdfs, isEmpty);
+    expect(find.textContaining('PDF tidak bisa dibuka'), findsOneWidget);
   });
 
   testWidgets('a link that cannot open says so', (tester) async {

@@ -92,9 +92,9 @@ characters. To change it, edit it there.
 section (materi, rangkuman, PowerPoint, Quizizz, kisi-kisi STS or SAS), topic,
 link, upload date. The nine class X decks stay built into the app.
 
-A material has either an `https` link or an uploaded PDF. How the PDF is stored
-is still to be decided with the owner: Firebase Storage (needs the paid Blaze
-plan) or split into pieces in the database (free, small files only).
+A material has either an `https` link or an uploaded PDF of at most 15 MB,
+stored free in the database as pieces of 900 KB (`pai_files/{id}/parts/{n}`).
+The phone app puts them together and opens the PDF in the phone's PDF app.
 
 **Sedekah.** Edit each programme's description, news and Google Form link,
 and the donation QRIS. Add, edit and delete helped mosques: name, place, description,

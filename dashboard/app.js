@@ -5,14 +5,18 @@ import {
   connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
 import {
-  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore,
-  onSnapshot, serverTimestamp, setDoc, updateDoc,
+  Bytes, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore,
+  onSnapshot, serverTimestamp, setDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
 const say = (message) => { $('status').textContent = message; };
 const onLoginPage = !!$('login-form');
+
+// A database entry holds under 1 MB, so a PDF is stored in pieces.
+const pieceSize = 900000;
+const maxPdf = 15 * 1024 * 1024;
 
 async function start() {
   // Hosting serves the project's web settings; locally the emulators are used.
@@ -97,7 +101,31 @@ function materials(db, user) {
     $('material-heading').textContent = 'Tambah materi';
     $('material-save').textContent = 'Tambah materi';
     $('material-cancel').hidden = true;
+    $('file-hint').textContent = 'Maks. 15 MB.';
   };
+
+  const pieces = (fileId, n) => doc(db, 'pai_files', fileId, 'parts', String(n));
+
+  async function removePieces(item) {
+    for (let n = 0; n < (item?.fileParts ?? 0); n++) await deleteDoc(pieces(item.fileId, n));
+  }
+
+  // Returns the fields that point to the stored file.
+  async function upload(file, bytes) {
+    const fileId = doc(list).id;
+    const fileParts = Math.ceil(bytes.length / pieceSize);
+    try {
+      for (let n = 0; n < fileParts; n++) {
+        say(`Mengunggah PDF ${n + 1}/${fileParts}...`);
+        const data = Bytes.fromUint8Array(bytes.subarray(n * pieceSize, (n + 1) * pieceSize));
+        await setDoc(pieces(fileId, n), { data });
+      }
+    } catch (error) {
+      await removePieces({ fileId, fileParts }).catch(() => {});
+      throw error;
+    }
+    return { fileId, fileName: file.name.slice(-200), fileParts };
+  }
 
   keyForm.querySelector('fieldset').disabled = false;
   keyForm.addEventListener('submit', async (event) => {
@@ -124,6 +152,17 @@ function materials(db, user) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const value = (name) => form.elements[name].value.trim();
+    const file = form.elements.pdf.files[0];
+    const old = items.find((item) => item.id === editing);
+    let bytes;
+    if (file) {
+      if (value('link')) return say('Isi tautan atau PDF, jangan keduanya.');
+      if (file.size > maxPdf) return say('PDF terlalu besar. Maksimal 15 MB.');
+      bytes = new Uint8Array(await file.arrayBuffer());
+      if (String.fromCharCode(...bytes.subarray(0, 4)) !== '%PDF') return say('Berkas itu bukan PDF.');
+    } else if (!value('link') && !old?.fileParts) {
+      return say('Isi tautan atau pilih berkas PDF.');
+    }
     const data = {
       title: value('title'),
       grade: value('grade'),
@@ -138,8 +177,21 @@ function materials(db, user) {
     const save = $('material-save');
     save.disabled = true;
     try {
-      if (editing) await updateDoc(doc(list, editing), data);
-      else await addDoc(list, data);
+      // The pieces go first, so students never see a half-uploaded file.
+      let stored = {};
+      if (file) {
+        stored = await upload(file, bytes);
+      } else if (!data.link) {
+        const { fileId, fileName, fileParts } = old;
+        stored = { fileId, fileName, fileParts };
+      }
+      try {
+        await setDoc(editing ? doc(list, editing) : doc(list), { ...data, ...stored });
+      } catch (error) {
+        if (file) await removePieces(stored).catch(() => {});
+        throw error;
+      }
+      if (old?.fileId && old.fileId !== stored.fileId) await removePieces(old).catch(() => {});
       say('Tersimpan.');
       reset();
     } catch {
@@ -157,6 +209,10 @@ function materials(db, user) {
     }
     $('material-heading').textContent = 'Ubah materi';
     $('material-save').textContent = 'Simpan perubahan';
+    form.elements.pdf.value = '';
+    $('file-hint').textContent = item.fileName
+      ? `Berkas sekarang: ${item.fileName}. Pilih berkas baru untuk mengganti.`
+      : 'Maks. 15 MB.';
     $('material-cancel').hidden = false;
     form.scrollIntoView({ behavior: 'smooth' });
   }
@@ -165,6 +221,7 @@ function materials(db, user) {
     if (!confirm(`Hapus materi "${item.title}"? Tidak bisa dikembalikan.`)) return;
     try {
       await deleteDoc(doc(list, item.id));
+      await removePieces(item).catch(() => {});
       if (editing === item.id) reset();
       say('Terhapus.');
     } catch {
@@ -191,11 +248,12 @@ function materials(db, user) {
     const rows = items.map((item) => {
       const row = element('tr');
       const title = element('td');
-      const link = element('a', item.title);
+      const link = element(item.fileParts ? 'span' : 'a', item.title);
       if (item.link?.startsWith('https://')) link.href = item.link;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       title.append(link);
+      if (item.fileName) title.append(element('small', ` (PDF: ${item.fileName})`));
       const actions = element('td');
       actions.append(button('Ubah', () => edit(item)), button('Hapus', () => remove(item)));
       row.append(title, element('td', item.grade), element('td', item.section), element('td', item.date), actions);

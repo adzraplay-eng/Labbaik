@@ -1,3 +1,4 @@
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,21 @@ final materialsProvider = StreamProvider<List<PaiMaterial>>((ref) {
           ..sort((a, b) => b.date.compareTo(a.date)),
   );
 });
+
+/// Opens a PDF in the phone's PDF app; false when there is none.
+final pdfOpenerProvider =
+    Provider<Future<bool> Function(String name, Uint8List bytes)>(
+      (ref) => (name, bytes) async {
+        try {
+          return await const MethodChannel(
+                'labbaik/link',
+              ).invokeMethod<bool>('openPdf', {'name': name, 'bytes': bytes}) ??
+              false;
+        } catch (_) {
+          return false;
+        }
+      },
+    );
 
 /// Opens a web link outside the app; false when nothing can.
 final linkOpenerProvider = Provider<Future<bool> Function(String)>(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:labbaik/core/services/backend/account_cloud.dart';
 
@@ -16,6 +17,14 @@ class FakeAccountCloud implements AccountCloud {
 
   final journals = <String, Map<String, Day>>{};
   final published = <String, Day>{};
+  final files = <String, List<List<int>>>{};
+
+  @override
+  Future<Uint8List> file(String fileId, int parts) async {
+    final stored = files[fileId] ?? const [];
+    if (stored.length < parts) throw Exception('missing piece');
+    return Uint8List.fromList([for (final p in stored.take(parts)) ...p]);
+  }
 
   /// What the admin dashboard does.
   void publish(String id, Day data) {

@@ -99,9 +99,30 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    function hasFile(data) {
+      return data.keys().hasAny(['fileId', 'fileName', 'fileParts'])
+        && data.fileId is string && data.fileId.size() > 0
+        && data.fileName is string && data.fileName.size() > 0
+        && data.fileName.size() <= 200
+        && data.fileParts is int && data.fileParts >= 1
+        && data.fileParts <= 18;
+    }
+
+    // An uploaded PDF, cut into at most 18 pieces of 900 KB.
+    match /pai_files/{fileId}/parts/{part} {
+      allow read: if true;
+      allow create, update: if isUnlocked()
+        && part.matches('[0-9]|1[0-7]')
+        && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data is bytes
+        && request.resource.data.data.size() <= 900000;
+      allow delete: if isUnlocked();
+    }
+
     function validMaterial(data) {
       return data.keys().hasOnly(['title', 'description', 'grade', 'section',
-          'topic', 'link', 'date', 'updatedAt', 'updatedBy'])
+          'topic', 'link', 'date', 'updatedAt', 'updatedBy', 'fileId',
+          'fileName', 'fileParts'])
         && data.title is string && data.title.size() > 0
         && data.title.size() <= 200
         && data.description is string && data.description.size() <= 2000
@@ -109,8 +130,11 @@ service cloud.firestore {
         && data.grade in ['X', 'XI', 'XII']
         && data.section in ['Materi PAI', 'Rangkuman', 'PowerPoint',
           'Quizizz', 'Kisi-kisi STS', 'Kisi-kisi SAS']
-        && data.link is string && data.link.matches('https://.+')
-        && data.link.size() <= 2000
+        && data.link is string && data.link.size() <= 2000
+        && (hasFile(data)
+          // A link or a PDF, never both.
+          ? data.link == ''
+          : data.link.matches('https://.+'))
         && data.date is string
         && data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
         && data.updatedBy == request.auth.uid

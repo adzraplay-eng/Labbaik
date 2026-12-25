@@ -34,6 +34,9 @@ class PaiMaterial {
     required this.date,
     this.topic = '',
     this.description = '',
+    this.fileId = '',
+    this.fileName = '',
+    this.fileParts = 0,
   });
 
   final String title;
@@ -46,24 +49,37 @@ class PaiMaterial {
   final String topic;
   final String description;
 
+  /// An uploaded PDF instead of a link: its id and number of pieces.
+  final String fileId;
+  final String fileName;
+  final int fileParts;
+
   String get summary => [
     if (topic.isNotEmpty) topic,
     if (description.isNotEmpty) description,
     date,
   ].join(' · ');
 
-  /// null for an entry that is incomplete or whose link is not `https`.
+  /// null for an entry that is incomplete, or has neither an `https` link nor
+  /// an uploaded file.
   static PaiMaterial? tryParse(Map<String, dynamic> data) {
     final section = PaiSection.byLabel(data['section']);
     if (section == null) return null;
-    if (data
-        case {
-          'title': final String title,
-          'grade': final String grade,
-          'link': final String link,
-          'date': final String date,
-        }
-        when link.startsWith('https://')) {
+    if (data case {
+      'title': final String title,
+      'grade': final String grade,
+      'link': final String link,
+      'date': final String date,
+    }) {
+      final fileId = data['fileId'], fileParts = data['fileParts'];
+      final fileName = data['fileName'];
+      final hasFile =
+          fileId is String &&
+          fileId.isNotEmpty &&
+          fileParts is int &&
+          fileParts > 0 &&
+          fileParts <= 18;
+      if (!hasFile && !link.startsWith('https://')) return null;
       final topic = data['topic'], description = data['description'];
       return PaiMaterial(
         title: title,
@@ -73,6 +89,9 @@ class PaiMaterial {
         date: date,
         topic: topic is String ? topic : '',
         description: description is String ? description : '',
+        fileId: hasFile ? fileId : '',
+        fileName: hasFile && fileName is String ? fileName : '',
+        fileParts: hasFile ? fileParts : 0,
       );
     }
     return null;

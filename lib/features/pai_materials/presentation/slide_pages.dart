@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/routing/app_routes.dart';
+import '../../../core/services/backend/account_cloud.dart';
 import '../../../shared/widgets/feature_tile.dart';
 import '../application/materials_provider.dart';
 import '../domain/deck.dart';
@@ -23,12 +24,37 @@ class SectionPage extends ConsumerWidget {
   final PaiSection section;
   final List<Deck> decks;
 
-  Future<void> _open(BuildContext context, WidgetRef ref, String link) async {
+  Future<void> _open(
+    BuildContext context,
+    WidgetRef ref,
+    PaiMaterial material,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (await ref.read(linkOpenerProvider)(link)) return;
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Tautan tidak bisa dibuka.')),
-    );
+    void say(String message) =>
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+    if (material.fileParts == 0) {
+      if (!await ref.read(linkOpenerProvider)(material.link)) {
+        say('Tautan tidak bisa dibuka.');
+      }
+      return;
+    }
+    // Taken now: the page may be gone when the download finishes.
+    final cloud = ref.read(accountCloudProvider);
+    final openPdf = ref.read(pdfOpenerProvider);
+    say('Mengunduh PDF...');
+    var opened = false;
+    try {
+      final bytes = await cloud!
+          .file(material.fileId, material.fileParts)
+          .timeout(const Duration(seconds: 60));
+      opened = await openPdf(material.fileName, bytes);
+    } catch (_) {
+      // Reported below.
+    }
+    messenger.hideCurrentSnackBar();
+    if (!opened) {
+      say('PDF tidak bisa dibuka. Periksa internet dan aplikasi pembaca PDF.');
+    }
   }
 
   @override
@@ -50,8 +76,10 @@ class SectionPage extends ConsumerWidget {
         FeatureTile(
           title: material.title,
           subtitle: material.summary,
-          icon: Icons.open_in_new,
-          onTap: () => _open(context, ref, material.link),
+          icon: material.fileParts > 0
+              ? Icons.picture_as_pdf_outlined
+              : Icons.open_in_new,
+          onTap: () => _open(context, ref, material),
         ),
     ];
     return Scaffold(

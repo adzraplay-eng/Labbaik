@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// One journal day as stored in the database.
@@ -23,6 +25,10 @@ abstract interface class AccountCloud {
 
   /// The PAI materials the admins published, by id, now and on every change.
   Stream<Map<String, Day>> materials();
+
+  /// An uploaded file, put together from its [parts] pieces. Throws when a
+  /// piece is missing or cannot be fetched.
+  Future<Uint8List> file(String fileId, int parts);
 
   /// Removes everything stored for [uid]. Needs the server.
   Future<void> deleteAll(String uid);

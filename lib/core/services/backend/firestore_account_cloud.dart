@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'account_cloud.dart';
@@ -37,6 +39,23 @@ class FirestoreAccountCloud implements AccountCloud {
       .collection(BackendCollections.paiMaterials)
       .snapshots()
       .map((all) => {for (final doc in all.docs) doc.id: doc.data()});
+
+  @override
+  Future<Uint8List> file(String fileId, int parts) async {
+    final pieces = _db
+        .collection(BackendCollections.paiFiles)
+        .doc(fileId)
+        .collection('parts');
+    // A piece never changes, so the phone's copy is used when it has one.
+    final data = await Future.wait([
+      for (var n = 0; n < parts; n++)
+        pieces
+            .doc('$n')
+            .get()
+            .then((doc) => (doc.data()!['data'] as Blob).bytes),
+    ]);
+    return Uint8List.fromList([for (final piece in data) ...piece]);
+  }
 
   @override
   Stream<List<String>> bookmarks(String uid, String field) => _user(uid)
