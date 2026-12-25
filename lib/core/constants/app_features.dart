@@ -114,6 +114,7 @@ const knowledgeFeatures = [
     icon: Icons.history_edu_outlined,
     route: AppRoutes.prophetStories,
     tone: AppTone.mint,
+    available: true,
   ),
   FeatureLink(
     title: 'Materi PAI',

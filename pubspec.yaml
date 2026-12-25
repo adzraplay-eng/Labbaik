@@ -74,6 +74,7 @@ flutter:
     - assets/data/kemenag_cities.json
     - assets/quran/
     - assets/hadith/
+    - assets/kisah/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

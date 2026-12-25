@@ -93,7 +93,8 @@ void main() {
               (f) =>
                   f.route != AppRoutes.ayatOfTheDay &&
                   f.route != AppRoutes.hadithOfTheDay &&
-                  f.route != AppRoutes.paiMaterials,
+                  f.route != AppRoutes.paiMaterials &&
+                  f.route != AppRoutes.prophetStories,
             )
             .toList(),
       };

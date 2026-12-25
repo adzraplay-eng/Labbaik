@@ -26,6 +26,8 @@ import '../../features/pai_materials/presentation/pai_pages.dart';
 import '../../features/pai_materials/presentation/section_page.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
+import '../../features/prophet_stories/data/prophet_index.dart';
+import '../../features/prophet_stories/presentation/prophet_pages.dart';
 import '../../features/sedekah/presentation/sedekah_page.dart';
 import '../../features/worship_guides/presentation/guide_page.dart';
 import '../../features/worship_guides/presentation/guides_page.dart';
@@ -199,6 +201,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
+                    path: 'kisah-nabi',
+                    builder: (context, state) => const ProphetListPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':number',
+                        // An unknown number falls back to the list.
+                        builder: (context, state) {
+                          final n = int.tryParse(
+                            state.pathParameters['number']!,
+                          );
+                          return n == null || n < 1 || n > prophetNames.length
+                              ? const ProphetListPage()
+                              : ProphetStoryPage(number: n);
+                        },
+                      ),
+                    ],
+                  ),
+                  GoRoute(
                     path: 'materi-pai',
                     builder: (context, state) => const PaiPage(),
                     routes: [
@@ -230,7 +250,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           (f) =>
                               f.route != AppRoutes.ayatOfTheDay &&
                               f.route != AppRoutes.hadithOfTheDay &&
-                              f.route != AppRoutes.paiMaterials,
+                              f.route != AppRoutes.paiMaterials &&
+                              f.route != AppRoutes.prophetStories,
                         )
                         .toList(),
                   ),
