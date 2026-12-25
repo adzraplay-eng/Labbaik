@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dasbor Admin Labbaik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="side">
+    <div class="brand">Labbaik<small>Dasbor Admin</small></div>
+    <a href="#materi">Materi PAI</a>
+    <a href="#pengguna">Pengguna</a>
+    <a href="#sedekah">Program Sedekah</a>
+    <a href="#qris">QRIS Donasi</a>
+    <a href="#masjid">Masjid Dibantu</a>
+    <a class="out" href="login.html">Halaman masuk</a>
+  </nav>
+  <main>
+    <p class="notice">Belum terhubung ke server. Tampilan saja: tidak ada yang bisa disimpan.</p>
+    <div class="card key">
+      <div><h2>Kunci admin</h2><p class="hint">Masukkan kunci untuk membuka pengubahan selama 1 jam.</p></div>
+      <form><fieldset disabled><input type="password" autocomplete="off" aria-label="Kunci admin"><button type="button">Buka kunci</button></fieldset></form>
+    </div>
+    <section id="pengguna">
+      <header class="banner"><h1>Pengguna</h1><p>Berapa yang sedang memakai aplikasi.</p></header>
+      <div class="stats">
+        <div class="card stat"><h2>Sedang online</h2><p class="number">&ndash;</p><p class="hint">Membuka aplikasi dalam 5 menit terakhir.</p></div>
+        <div class="card stat"><h2>Offline</h2><p class="number">&ndash;</p><p class="hint">Terdaftar, tetapi sedang tidak membuka aplikasi.</p></div>
+        <div class="card stat"><h2>Total pengguna</h2><p class="number">&ndash;</p><p class="hint">Semua akun yang pernah masuk.</p></div>
+      </div>
+      <p class="hint">Hanya pengguna yang sudah masuk yang dihitung; tamu tidak terlihat.</p>
+    </section>
+    <section id="materi">
+      <header class="banner"><h1>Materi PAI</h1><p>Tambah, ubah, dan hapus materi kelas X, XI, dan XII.</p></header>
+<div class="card "><h2>Tambah materi</h2><form><fieldset disabled><div class="grid"><label>Judul<input type="text"></label><label>Kelas<select><option>X</option><option>XI</option><option>XII</option></select></label><label>Bagian<select><option>Materi PAI</option><option>Rangkuman</option><option>PowerPoint</option><option>Quizizz</option><option>Kisi-kisi STS</option><option>Kisi-kisi SAS</option></select></label><label>Topik<input type="text"></label><label>Tautan berkas (https)<input type="url"></label><label>Tanggal unggah<input type="date"></label><label>Deskripsi<textarea rows="3"></textarea></label></div><button type="button">Tambah materi</button></fieldset></form></div><div class="card "><h2>Daftar materi</h2><div class="table"><table>
+  <thead><tr><th>Judul</th><th>Kelas</th><th>Bagian</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+  <tbody><tr><td colspan="5" class="empty">Belum ada data.</td></tr></tbody>
+</table></div></div>
+    </section>
+    <section id="sedekah">
+      <header class="banner"><h1>Program Sedekah</h1><p>Deskripsi, kabar, dan formulir tiap program.</p></header>
+<div class="card mint"><h2>Sedekah untuk Palestina</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div><div class="card sand"><h2>Sedekah Seribu Sehari</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div><div class="card sky"><h2>Sedekah untuk Masjid</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div>
+    </section>
+    <section id="qris">
+      <header class="banner"><h1>QRIS Donasi</h1><p>Satu QRIS untuk semua program.</p></header>
+<div class="card gold"><h2>QRIS saat ini</h2><div class="qris">Belum ada QRIS.</div><p class="hint">Pemasangan pertama tidak dihitung. Setelah itu QRIS hanya bisa diganti <strong>3 kali</strong>, lalu terkunci untuk semua orang di dasbor, termasuk admin.</p><p class="count">Sisa penggantian: <strong>&ndash;</strong></p><form><fieldset disabled><div class="grid"><label>Gambar QRIS (maks. 500 KB)<input type="file" accept="image/png,image/jpeg"></label></div><button type="button">Pasang QRIS</button></fieldset></form></div>
+    </section>
+    <section id="masjid">
+      <header class="banner"><h1>Masjid yang Telah Kami Bantu</h1><p>Dokumentasi bantuan yang sudah selesai.</p></header>
+<div class="card "><h2>Tambah masjid</h2><form><fieldset disabled><div class="grid"><label>Nama masjid<input type="text"></label><label>Lokasi<input type="text"></label><label>Tanggal bantuan<input type="date"></label><label>Total bantuan (Rp, hanya jika terverifikasi)<input type="number"></label><label>Deskripsi bantuan<textarea rows="3"></textarea></label><label>Tautan foto (satu per baris)<textarea rows="3"></textarea></label></div><button type="button">Tambah masjid</button></fieldset></form></div><div class="card "><h2>Daftar masjid</h2><div class="table"><table>
+  <thead><tr><th>Nama</th><th>Lokasi</th><th>Tanggal</th><th>Total</th><th>Aksi</th></tr></thead>
+  <tbody><tr><td colspan="5" class="empty">Belum ada data.</td></tr></tbody>
+</table></div></div>
+    </section>
+  </main>
+</body>
+</html>
