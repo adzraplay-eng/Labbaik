@@ -21,10 +21,9 @@ import '../../features/islamic_knowledge/presentation/saved_hadith_page.dart';
 import '../../features/islamic_knowledge/presentation/ayah_page.dart';
 import '../../features/islamic_knowledge/presentation/saved_ayat_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
-import '../../features/pai_materials/data/deck_data.dart';
 import '../../features/pai_materials/domain/pai_material.dart';
 import '../../features/pai_materials/presentation/pai_pages.dart';
-import '../../features/pai_materials/presentation/slide_pages.dart';
+import '../../features/pai_materials/presentation/section_page.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/sedekah/presentation/sedekah_page.dart';
@@ -214,33 +213,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                         },
                         routes: [
                           GoRoute(
-                            path: 'materi',
-                            builder: (context, state) => _sectionPage(
-                              state.pathParameters['grade']!,
-                              'materi',
-                            ),
-                            routes: [
-                              GoRoute(
-                                path: ':deck',
-                                // An unknown deck falls back to the class list.
-                                builder: (context, state) {
-                                  final deck = paiDecks
-                                      .where(
-                                        (d) =>
-                                            d.id ==
-                                                state.pathParameters['deck'] &&
-                                            d.grade ==
-                                                state.pathParameters['grade'],
-                                      )
-                                      .firstOrNull;
-                                  return deck == null
-                                      ? const PaiPage()
-                                      : DeckPage(deck: deck);
-                                },
-                              ),
-                            ],
-                          ),
-                          GoRoute(
                             path: ':section',
                             builder: (context, state) => _sectionPage(
                               state.pathParameters['grade']!,
@@ -314,15 +286,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 Widget _sectionPage(String grade, String slug) {
   final section = PaiSection.bySlug(slug);
   if (section == null || !paiGrades.contains(grade)) return const PaiPage();
-  return SectionPage(
-    grade: grade,
-    section: section,
-    decks: [
-      if (section == PaiSection.materi)
-        for (final deck in paiDecks)
-          if (deck.grade == grade) deck,
-    ],
-  );
+  return SectionPage(grade: grade, section: section);
 }
 
 /// One "coming soon" page per feature. Phase 5 swaps each for the real screen.

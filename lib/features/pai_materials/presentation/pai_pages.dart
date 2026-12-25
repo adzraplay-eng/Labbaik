@@ -7,7 +7,6 @@ import '../../../core/routing/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/feature_tile.dart';
 import '../application/materials_provider.dart';
-import '../data/deck_data.dart';
 import '../domain/pai_material.dart';
 
 const paiGrades = ['X', 'XI', 'XII'];
@@ -34,8 +33,8 @@ class PaiPage extends StatelessWidget {
   }
 }
 
-/// The learning page of one class. A section shows "Belum tersedia" until it
-/// has a bundled deck or something published from the admin dashboard.
+/// The learning page of one class. A section shows "Belum tersedia" until
+/// something is published for it from the admin dashboard.
 class PaiGradePage extends ConsumerWidget {
   const PaiGradePage({super.key, required this.grade});
 
@@ -44,7 +43,6 @@ class PaiGradePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final materials = ref.watch(materialsProvider);
-    final decks = paiDecks.where((d) => d.grade == grade).length;
     return _PaiScaffold(
       title: 'Kelas $grade',
       children: [
@@ -53,9 +51,8 @@ class PaiGradePage extends ConsumerWidget {
             context,
             section,
             (materials.value ?? const [])
-                    .where((m) => m.grade == grade && m.section == section)
-                    .length +
-                (section == PaiSection.materi ? decks : 0),
+                .where((m) => m.grade == grade && m.section == section)
+                .length,
             materials.hasError ? 'Tidak bisa dimuat' : 'Belum tersedia',
           ),
       ],

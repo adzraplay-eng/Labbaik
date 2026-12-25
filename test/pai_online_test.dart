@@ -86,13 +86,11 @@ void main() {
     expect(find.text('Slide baru'), findsNothing);
   });
 
-  testWidgets('PowerPoint entries join the decks under Materi PAI', (
-    tester,
-  ) async {
+  testWidgets('PowerPoint entries appear under Materi PAI', (tester) async {
     final cloud = FakeAccountCloud()
       ..publish('c', material('Slide baru', 'X', 'PowerPoint'));
     await open(tester, cloud, '${AppRoutes.paiMaterials}/X');
-    expect(find.text('10 materi'), findsOneWidget);
+    expect(find.text('1 materi'), findsOneWidget);
     await tester.tap(find.text('Materi PAI'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Slide baru'), 300);
