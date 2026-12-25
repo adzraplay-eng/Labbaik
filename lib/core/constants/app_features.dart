@@ -121,6 +121,7 @@ const knowledgeFeatures = [
     icon: Icons.school_outlined,
     route: AppRoutes.paiMaterials,
     tone: AppTone.sky,
+    available: true,
   ),
   FeatureLink(
     title: 'Konsultasi Islami',

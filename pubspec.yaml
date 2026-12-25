@@ -73,6 +73,15 @@ flutter:
     - assets/data/kemenag_cities.json
     - assets/quran/
     - assets/hadith/
+    - assets/pai/x1/
+    - assets/pai/x2/
+    - assets/pai/x3/
+    - assets/pai/x4/
+    - assets/pai/x5/
+    - assets/pai/x6/
+    - assets/pai/x7/
+    - assets/pai/x8/
+    - assets/pai/x9/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

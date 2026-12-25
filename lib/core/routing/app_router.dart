@@ -21,6 +21,9 @@ import '../../features/islamic_knowledge/presentation/saved_hadith_page.dart';
 import '../../features/islamic_knowledge/presentation/ayah_page.dart';
 import '../../features/islamic_knowledge/presentation/saved_ayat_page.dart';
 import '../../features/islamic_knowledge/presentation/knowledge_page.dart';
+import '../../features/pai_materials/data/deck_data.dart';
+import '../../features/pai_materials/presentation/pai_pages.dart';
+import '../../features/pai_materials/presentation/slide_pages.dart';
 import '../../features/prayer_schedule/presentation/prayer_page.dart';
 import '../../features/profile/presentation/profile_page.dart';
 import '../../features/sedekah/presentation/sedekah_page.dart';
@@ -195,13 +198,65 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ],
                   ),
+                  GoRoute(
+                    path: 'materi-pai',
+                    builder: (context, state) => const PaiPage(),
+                    routes: [
+                      GoRoute(
+                        path: ':grade',
+                        // An unknown class falls back to the class list.
+                        builder: (context, state) {
+                          final grade = state.pathParameters['grade']!;
+                          return paiGrades.contains(grade)
+                              ? PaiGradePage(grade: grade)
+                              : const PaiPage();
+                        },
+                        routes: [
+                          GoRoute(
+                            path: 'materi',
+                            builder: (context, state) {
+                              final grade = state.pathParameters['grade']!;
+                              return DeckListPage(
+                                grade: grade,
+                                decks: [
+                                  for (final deck in paiDecks)
+                                    if (deck.grade == grade) deck,
+                                ],
+                              );
+                            },
+                            routes: [
+                              GoRoute(
+                                path: ':deck',
+                                // An unknown deck falls back to the class list.
+                                builder: (context, state) {
+                                  final deck = paiDecks
+                                      .where(
+                                        (d) =>
+                                            d.id ==
+                                                state.pathParameters['deck'] &&
+                                            d.grade ==
+                                                state.pathParameters['grade'],
+                                      )
+                                      .firstOrNull;
+                                  return deck == null
+                                      ? const PaiPage()
+                                      : DeckPage(deck: deck);
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                   ..._featureRoutes(
                     AppRoutes.knowledge,
                     knowledgeFeatures
                         .where(
                           (f) =>
                               f.route != AppRoutes.ayatOfTheDay &&
-                              f.route != AppRoutes.hadithOfTheDay,
+                              f.route != AppRoutes.hadithOfTheDay &&
+                              f.route != AppRoutes.paiMaterials,
                         )
                         .toList(),
                   ),
