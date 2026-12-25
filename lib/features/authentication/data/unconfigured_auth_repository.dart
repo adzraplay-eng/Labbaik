@@ -37,7 +37,10 @@ class UnconfiguredAuthRepository implements AuthRepository {
   Future<void> signOut() => _fail();
 
   @override
-  Future<void> deleteAccount(String password) => _fail();
+  Future<void> deleteAccount(
+    String password, {
+    Future<void> Function()? beforeDelete,
+  }) => _fail();
 
   Future<void> _fail() => Future.error(AuthFailure.fromCode('not-configured'));
 }

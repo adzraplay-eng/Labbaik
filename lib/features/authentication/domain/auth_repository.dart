@@ -29,6 +29,10 @@ abstract interface class AuthRepository {
   Future<void> signOut();
 
   /// Permanently deletes the signed-in account. The password is asked again so
-  /// that nobody else holding an unlocked phone can do this.
-  Future<void> deleteAccount(String password);
+  /// that nobody else holding an unlocked phone can do this. [beforeDelete]
+  /// runs once the password is accepted; if it throws, the account stays.
+  Future<void> deleteAccount(
+    String password, {
+    Future<void> Function()? beforeDelete,
+  });
 }

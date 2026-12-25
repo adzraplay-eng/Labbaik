@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:labbaik/core/services/backend/account_cloud.dart';
 import 'package:labbaik/app.dart';
 import 'package:labbaik/core/constants/app_strings.dart';
 import 'package:labbaik/core/routing/app_router.dart';
@@ -12,14 +13,20 @@ import 'package:labbaik/features/authentication/domain/validators.dart';
 import 'package:labbaik/features/authentication/presentation/auth_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fake_account_cloud.dart';
 import 'fake_auth_repository.dart';
 
-Future<GoRouter> pumpApp(WidgetTester tester, FakeAuthRepository auth) async {
+Future<GoRouter> pumpApp(
+  WidgetTester tester,
+  FakeAuthRepository auth, {
+  FakeAccountCloud? cloud,
+}) async {
   addTearDown(auth.dispose);
   final container = ProviderContainer(
     overrides: [
       useGoogleFontsProvider.overrideWithValue(false),
       authRepositoryProvider.overrideWithValue(auth),
+      if (cloud != null) accountCloudProvider.overrideWithValue(cloud),
     ],
   );
   addTearDown(container.dispose);
@@ -223,6 +230,54 @@ void main() {
       await press(tester, find.widgetWithText(FilledButton, 'Hapus'));
       expect(auth.currentUser, isNull);
       expect(find.text(AppStrings.appName), findsOneWidget);
+    });
+
+    Future<(FakeAuthRepository, FakeAccountCloud)> deleteWithData(
+      WidgetTester tester, {
+      required String password,
+      bool offline = false,
+    }) async {
+      final auth = FakeAuthRepository()
+        ..addAccount('Umar', 'umar@contoh.id', 'rahasia123', signedIn: true);
+      final cloud = FakeAccountCloud()
+        ..offline = offline
+        ..journals['umar@contoh.id'] = {'2026-12-24': {}};
+      await pumpApp(tester, auth, cloud: cloud);
+      await openProfile(tester);
+      await press(tester, find.text('Hapus akun'));
+      await fill(tester, 'Kata sandi', password);
+      await press(tester, find.widgetWithText(FilledButton, 'Hapus'));
+      return (auth, cloud);
+    }
+
+    testWidgets('a wrong password deletes no data', (tester) async {
+      final (_, cloud) = await deleteWithData(tester, password: 'salah');
+      expect(cloud.journals, isNotEmpty);
+    });
+
+    testWidgets('deleting the account removes its data first', (tester) async {
+      final (auth, cloud) = await deleteWithData(
+        tester,
+        password: 'rahasia123',
+      );
+      expect(cloud.journals, isEmpty);
+      expect(auth.currentUser, isNull);
+    });
+
+    testWidgets('the account stays when its data cannot be deleted', (
+      tester,
+    ) async {
+      final (auth, cloud) = await deleteWithData(
+        tester,
+        password: 'rahasia123',
+        offline: true,
+      );
+      expect(auth.currentUser, isNotNull);
+      expect(cloud.journals, isNotEmpty);
+      expect(
+        find.text('Data belum bisa dihapus. Periksa internet, lalu coba lagi.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a saved session opens the profile directly', (tester) async {

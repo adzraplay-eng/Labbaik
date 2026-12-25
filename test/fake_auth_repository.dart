@@ -72,11 +72,15 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> signOut() async => _emit(null);
 
   @override
-  Future<void> deleteAccount(String password) async {
+  Future<void> deleteAccount(
+    String password, {
+    Future<void> Function()? beforeDelete,
+  }) async {
     final email = currentUser!.email;
     if (_accounts[email]!.$1 != password) {
       throw const AuthFailure('Kata sandi salah. Akun tidak dihapus.');
     }
+    await beforeDelete?.call();
     _accounts.remove(email);
     _emit(null);
   }

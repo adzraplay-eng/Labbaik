@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/backend/account_cloud.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/routing/app_routes.dart';
@@ -115,9 +116,26 @@ class _AccountState extends ConsumerState<_Account> {
     if (password == null || !mounted) return;
     // Taken now: the page is gone once the account is.
     final journal = ref.read(journalStoreProvider);
+    final cloud = ref.read(accountCloudProvider);
     final uid = widget.user.id;
     await _run(() async {
-      await repository.deleteAccount(password);
+      await repository.deleteAccount(
+        password,
+        beforeDelete: cloud == null
+            ? null
+            : () async {
+                try {
+                  await cloud
+                      .deleteAll(uid)
+                      .timeout(const Duration(seconds: 20));
+                } catch (_) {
+                  throw const AuthFailure(
+                    'Data belum bisa dihapus. '
+                    'Periksa internet, lalu coba lagi.',
+                  );
+                }
+              },
+      );
       router.go(AppRoutes.home);
       // Not awaited: a storage problem must not hold up leaving the page.
       unawaited(journal.delete(uid));

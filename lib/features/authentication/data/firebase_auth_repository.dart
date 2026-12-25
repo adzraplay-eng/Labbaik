@@ -112,9 +112,11 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() => _guard(_auth.signOut);
 
-  // When Firestore stores user data (Phase 6), it must be deleted here too.
   @override
-  Future<void> deleteAccount(String password) => _withSession(() async {
+  Future<void> deleteAccount(
+    String password, {
+    Future<void> Function()? beforeDelete,
+  }) => _withSession(() async {
     final user = _auth.currentUser;
     final email = user?.email;
     if (user == null || email == null) {
@@ -125,6 +127,7 @@ class FirebaseAuthRepository implements AuthRepository {
       await user.reauthenticateWithCredential(
         EmailAuthProvider.credential(email: email, password: password),
       );
+      await beforeDelete?.call();
       await user.delete();
     } on FirebaseAuthException catch (error) {
       if (error.code == 'invalid-credential' ||
