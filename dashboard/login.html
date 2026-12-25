@@ -13,9 +13,10 @@
 <body class="login">
   <div class="card">
     <div class="brand">Labbaik<small>Dasbor Admin</small></div>
-    <p class="notice">Belum terhubung ke server. Tampilan saja: tidak ada yang bisa disimpan.</p>
-    <form><fieldset disabled><div class="grid"><label>Email<input type="email"></label><label>Kata sandi<input type="password"></label></div><button type="button">Masuk</button></fieldset></form>
-    <p class="hint">Hanya akun admin. <a href="index.html">Lihat tampilan dasbor</a></p>
+    <p class="notice" id="status" role="status">Menghubungkan&hellip;</p>
+    <form id="login-form" method="post"><fieldset disabled><div class="grid"><label>Email<input type="email" name="email" required autocomplete="username"></label><label>Kata sandi<input type="password" name="password" required autocomplete="current-password"></label></div><button type="submit">Masuk</button></fieldset></form>
+    <p class="hint">Hanya akun admin. Pakai akun Labbaik kamu.</p>
   </div>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

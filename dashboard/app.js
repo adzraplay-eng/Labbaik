@@ -1,0 +1,224 @@
+// The Labbaik admin dashboard. What it may do is decided by firestore.rules,
+// not here: this file only asks.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import {
+  connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import {
+  addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore,
+  onSnapshot, serverTimestamp, setDoc, updateDoc,
+} from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const $ = (id) => document.getElementById(id);
+const say = (message) => { $('status').textContent = message; };
+const onLoginPage = !!$('login-form');
+
+async function start() {
+  // Hosting serves the project's web settings; locally the emulators are used.
+  const config = local
+    ? { apiKey: 'demo', projectId: 'demo-labbaik', authDomain: 'demo-labbaik.firebaseapp.com' }
+    : await fetch('/__/firebase/init.json').then((r) => {
+      if (!r.ok) throw new Error('no config');
+      return r.json();
+    });
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  if (local) {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  }
+  if (onLoginPage) loginPage(auth);
+  else dashboard(auth, db);
+}
+
+function loginPage(auth) {
+  const form = $('login-form');
+  form.querySelector('fieldset').disabled = false;
+  say('');
+  onAuthStateChanged(auth, (user) => {
+    if (user) location.replace('index.html');
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    say('');
+    try {
+      await signInWithEmailAndPassword(auth, form.email.value.trim(), form.password.value);
+    } catch {
+      say('Gagal masuk. Periksa email, kata sandi, dan internet.');
+    }
+  });
+}
+
+function dashboard(auth, db) {
+  $('sign-out').addEventListener('click', () => signOut(auth));
+  $('gate-exit').addEventListener('click', () => signOut(auth));
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      document.body.classList.add('gate');
+      return location.replace('login.html');
+    }
+    let roles = [];
+    try {
+      roles = (await getDoc(doc(db, 'roles', user.uid))).data()?.roles ?? [];
+    } catch {
+      return say('Tidak bisa memeriksa akses. Periksa internet, lalu muat ulang.');
+    }
+    if (!roles.includes('admin')) {
+      $('gate-exit').hidden = false;
+      return say(`Akun ${user.email} tidak punya akses. ID akun: ${user.uid}`);
+    }
+    document.body.classList.remove('gate');
+    say('Masukkan kunci admin untuk mengubah data.');
+    materials(db, user);
+  });
+}
+
+function materials(db, user) {
+  const keyForm = $('key-form');
+  const form = $('material-form');
+  const list = collection(db, 'pai_materials');
+  let unlocked = false;
+  let editing = null;
+  let items = [];
+  let lockTimer;
+
+  const setUnlocked = (value) => {
+    unlocked = value;
+    form.querySelector('fieldset').disabled = !value;
+    render();
+  };
+
+  const reset = () => {
+    editing = null;
+    form.reset();
+    form.date.value = new Date().toLocaleDateString('en-CA');
+    $('material-heading').textContent = 'Tambah materi';
+    $('material-save').textContent = 'Tambah materi';
+    $('material-cancel').hidden = true;
+  };
+
+  keyForm.querySelector('fieldset').disabled = false;
+  keyForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await setDoc(doc(db, 'admin_sessions', user.uid), {
+        key: keyForm.key.value,
+        at: serverTimestamp(),
+      });
+    } catch {
+      return say('Kunci salah, atau tidak ada internet.');
+    } finally {
+      keyForm.reset();
+    }
+    say('Terbuka selama 1 jam.');
+    setUnlocked(true);
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(() => {
+      setUnlocked(false);
+      say('Waktu habis. Masukkan kunci lagi.');
+    }, 60 * 60 * 1000);
+  });
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const value = (name) => form.elements[name].value.trim();
+    const data = {
+      title: value('title'),
+      grade: value('grade'),
+      section: value('section'),
+      topic: value('topic'),
+      link: value('link'),
+      date: value('date'),
+      description: value('description'),
+      updatedBy: user.uid,
+      updatedAt: serverTimestamp(),
+    };
+    const save = $('material-save');
+    save.disabled = true;
+    try {
+      if (editing) await updateDoc(doc(list, editing), data);
+      else await addDoc(list, data);
+      say('Tersimpan.');
+      reset();
+    } catch {
+      say('Tidak tersimpan. Periksa isian, atau masukkan kunci lagi.');
+    } finally {
+      save.disabled = false;
+    }
+  });
+  $('material-cancel').addEventListener('click', reset);
+
+  function edit(item) {
+    editing = item.id;
+    for (const name of ['title', 'grade', 'section', 'topic', 'link', 'date', 'description']) {
+      form.elements[name].value = item[name] ?? '';
+    }
+    $('material-heading').textContent = 'Ubah materi';
+    $('material-save').textContent = 'Simpan perubahan';
+    $('material-cancel').hidden = false;
+    form.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function remove(item) {
+    if (!confirm(`Hapus materi "${item.title}"? Tidak bisa dikembalikan.`)) return;
+    try {
+      await deleteDoc(doc(list, item.id));
+      if (editing === item.id) reset();
+      say('Terhapus.');
+    } catch {
+      say('Tidak terhapus. Masukkan kunci lagi.');
+    }
+  }
+
+  // Text is always added as text, never as HTML.
+  const element = (tag, text) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const button = (label, onClick) => {
+    const node = element('button', label);
+    node.type = 'button';
+    node.className = 'plain';
+    node.disabled = !unlocked;
+    node.addEventListener('click', onClick);
+    return node;
+  };
+
+  function render() {
+    const rows = items.map((item) => {
+      const row = element('tr');
+      const title = element('td');
+      const link = element('a', item.title);
+      if (item.link?.startsWith('https://')) link.href = item.link;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      title.append(link);
+      const actions = element('td');
+      actions.append(button('Ubah', () => edit(item)), button('Hapus', () => remove(item)));
+      row.append(title, element('td', item.grade), element('td', item.section), element('td', item.date), actions);
+      return row;
+    });
+    if (!rows.length) {
+      const cell = element('td', 'Belum ada data.');
+      cell.colSpan = 5;
+      cell.className = 'empty';
+      const row = element('tr');
+      row.append(cell);
+      rows.push(row);
+    }
+    $('material-rows').replaceChildren(...rows);
+  }
+
+  reset();
+  onSnapshot(list, (snapshot) => {
+    items = snapshot.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''));
+    render();
+  }, () => say('Daftar materi tidak bisa dimuat.'));
+}
+
+start().catch(() => say('Belum terhubung ke server. Tidak ada yang bisa disimpan.'));

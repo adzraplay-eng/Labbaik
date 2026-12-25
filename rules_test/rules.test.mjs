@@ -115,3 +115,103 @@ test('everything else is closed', async () => {
   await assertFails(getDoc(doc(ana(), 'secrets/admin')));
   await assertFails(setDoc(doc(ana(), 'users/ana/other/x'), { a: 1 }));
 });
+
+// ---- Admin dashboard: Materi PAI ----
+
+const KEY = 'kunci-rahasia-123';
+
+async function seedAdmin({ sessionAge } = {}) {
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, 'roles/ana'), { roles: ['admin'] });
+    await setDoc(doc(db, 'secrets/admin'), { key: KEY });
+    if (sessionAge !== undefined) {
+      await setDoc(doc(db, 'admin_sessions/ana'), {
+        key: KEY,
+        at: new Date(Date.now() - sessionAge),
+      });
+    }
+  });
+}
+const unlock = (db, uid, key = KEY) =>
+  setDoc(doc(db, 'admin_sessions', uid), { key, at: serverTimestamp() });
+const material = (change = {}) => ({
+  title: 'Iman',
+  description: '',
+  grade: 'X',
+  section: 'Materi PAI',
+  topic: '',
+  link: 'https://drive.google.com/file/d/abc',
+  date: '2026-12-25',
+  updatedAt: serverTimestamp(),
+  updatedBy: 'ana',
+  ...change,
+});
+
+test('an admin with the key adds, edits and deletes materials', async () => {
+  await seedAdmin();
+  await assertSucceeds(unlock(ana(), 'ana'));
+  const item = doc(ana(), 'pai_materials/a');
+  await assertSucceeds(setDoc(item, material()));
+  await assertSucceeds(setDoc(item, material({ title: 'Ihsan' })));
+  await assertSucceeds(deleteDoc(item));
+});
+
+test('everyone may read materials', async () => {
+  await assertSucceeds(getDocs(collection(guest(), 'pai_materials')));
+});
+
+test('without both locks nothing can be changed', async () => {
+  await seedAdmin();
+  const add = (db) => setDoc(doc(db, 'pai_materials/a'), material());
+  await assertFails(add(ana()));
+  await assertFails(unlock(ana(), 'ana', 'kunci-yang-salah'));
+  await assertFails(add(ana()));
+  // Knowing the key is not enough without the role.
+  await assertFails(unlock(budi(), 'budi'));
+  await assertFails(add(budi()));
+  await assertFails(add(guest()));
+  await assertFails(unlock(budi(), 'ana'));
+});
+
+test('a session ends after an hour and when the key changes', async () => {
+  await seedAdmin({ sessionAge: 61 * 60 * 1000 });
+  await assertFails(setDoc(doc(ana(), 'pai_materials/a'), material()));
+  await assertSucceeds(unlock(ana(), 'ana'));
+  await env.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), 'secrets/admin'), { key: 'kunci-baru-456789' }),
+  );
+  await assertFails(setDoc(doc(ana(), 'pai_materials/a'), material()));
+});
+
+test('a short key opens nothing', async () => {
+  await seedAdmin();
+  await env.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), 'secrets/admin'), { key: 'pendek' }),
+  );
+  await assertFails(unlock(ana(), 'ana', 'pendek'));
+});
+
+test('the key and the sessions cannot be read', async () => {
+  await seedAdmin({ sessionAge: 0 });
+  await assertFails(getDoc(doc(ana(), 'secrets/admin')));
+  await assertFails(getDoc(doc(ana(), 'admin_sessions/ana')));
+});
+
+test('bad materials are refused', async () => {
+  await seedAdmin({ sessionAge: 0 });
+  const bad = [
+    material({ link: 'http://x.id' }),
+    material({ link: 'javascript:alert(1)' }),
+    material({ grade: 'IX' }),
+    material({ section: 'Lain' }),
+    material({ title: '' }),
+    material({ title: 'x'.repeat(201) }),
+    material({ updatedBy: 'budi' }),
+    material({ extra: 1 }),
+    material({ date: 'kemarin' }),
+  ];
+  for (const data of bad) {
+    await assertFails(setDoc(doc(ana(), 'pai_materials/a'), data));
+  }
+});

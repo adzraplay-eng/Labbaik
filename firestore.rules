@@ -60,6 +60,70 @@ service cloud.firestore {
       }
     }
 
+    // ---- Admin dashboard: two locks, the role and the key ----
+
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && 'admin' in get(
+          /databases/$(database)/documents/roles/$(request.auth.uid)).data.roles;
+    }
+
+    function adminKey() {
+      return get(/databases/$(database)/documents/secrets/admin).data.key;
+    }
+
+    function session() {
+      return get(
+        /databases/$(database)/documents/admin_sessions/$(request.auth.uid)).data;
+    }
+
+    // The key was typed less than an hour ago and has not changed since.
+    function isUnlocked() {
+      return isAdmin()
+        && exists(
+          /databases/$(database)/documents/admin_sessions/$(request.auth.uid))
+        && session().at > request.time - duration.value(1, 'h')
+        && session().key == adminKey();
+    }
+
+    // Typing the key. Nobody can read it back.
+    match /admin_sessions/{uid} {
+      allow create, update: if isOwner(uid)
+        && isAdmin()
+        && request.resource.data.keys().hasOnly(['key', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.key is string
+        && request.resource.data.key.size() >= 12
+        && request.resource.data.key == adminKey();
+      allow delete: if isOwner(uid);
+    }
+
+    function validMaterial(data) {
+      return data.keys().hasOnly(['title', 'description', 'grade', 'section',
+          'topic', 'link', 'date', 'updatedAt', 'updatedBy'])
+        && data.title is string && data.title.size() > 0
+        && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && data.topic is string && data.topic.size() <= 200
+        && data.grade in ['X', 'XI', 'XII']
+        && data.section in ['Materi PAI', 'Rangkuman', 'PowerPoint',
+          'Quizizz', 'Kisi-kisi STS', 'Kisi-kisi SAS']
+        && data.link is string && data.link.matches('https://.+')
+        && data.link.size() <= 2000
+        && data.date is string
+        && data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && data.updatedBy == request.auth.uid
+        && stamped(data);
+    }
+
+    match /pai_materials/{id} {
+      allow read: if true;
+      allow create, update: if isUnlocked()
+        && validMaterial(request.resource.data);
+      allow delete: if isUnlocked();
+    }
+
     // Roles are set by hand in the Firebase console, never from an app.
     match /roles/{uid} {
       allow get: if isOwner(uid);

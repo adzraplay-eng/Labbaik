@@ -57,3 +57,4 @@ graphify-out/
 # Rules tests
 rules_test/node_modules/
 *-debug.log
+**/.firebase/

@@ -208,3 +208,12 @@ body.login { align-items: center; justify-content: center; padding: 24px; }
   .side .out { margin-top: 0; }
   main { padding: 16px; }
 }
+
+button.plain { background: none; color: var(--emerald); padding: 8px 12px; }
+.side .out.plain { text-align: left; }
+.notice:empty { display: none; }
+
+/* Nothing is shown until an admin is signed in. */
+.gate .side, .gate main > :not(#status):not(#gate-exit) { display: none; }
+td button { font-size: 13px; }
+td a { word-break: break-all; }
