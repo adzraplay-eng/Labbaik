@@ -291,9 +291,46 @@ void main() {
     router.go(AppRoutes.profile);
     await tester.pumpAndSettle();
     await press(tester, find.text('Perempuan'));
+    await press(tester, find.text('Ubah'));
     router.go(AppRoutes.journal);
     await tester.pumpAndSettle();
     expect(find.text('Sedang berhalangan'), findsOneWidget);
+  });
+
+  testWidgets('the gender can be changed once, after a warning', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'user_gender': 'male'});
+    final router = await pump(tester);
+    router.go(AppRoutes.profile);
+    await tester.pumpAndSettle();
+
+    await press(tester, find.text('Perempuan'));
+    expect(
+      find.textContaining('hanya bisa dilakukan satu kali'),
+      findsOneWidget,
+    );
+    await press(tester, find.text('Batal'));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('user_gender'), 'male');
+
+    await press(tester, find.text('Perempuan'));
+    await press(tester, find.text('Ubah'));
+    expect(prefs.getString('user_gender'), 'female');
+    expect(find.textContaining('tidak bisa diubah lagi'), findsOneWidget);
+
+    await press(tester, find.text('Laki-laki'));
+    expect(find.text('Ubah'), findsNothing);
+    expect(prefs.getString('user_gender'), 'female');
+
+    // Still locked after a restart.
+    await tester.pumpWidget(const SizedBox());
+    final again = await pump(tester);
+    again.go(AppRoutes.profile);
+    await tester.pumpAndSettle();
+    await press(tester, find.text('Laki-laki'));
+    expect(find.text('Ubah'), findsNothing);
+    expect(prefs.getString('user_gender'), 'female');
   });
 
   testWidgets('a day already marked can still be unmarked', (tester) async {

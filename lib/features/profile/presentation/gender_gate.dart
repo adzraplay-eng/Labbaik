@@ -57,6 +57,13 @@ class GenderGate extends ConsumerWidget {
                   style: text.bodyLarge,
                   textAlign: TextAlign.center,
                 ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Pilih dengan benar: setelah ini hanya bisa diubah satu '
+                  'kali.',
+                  style: text.bodyMedium?.copyWith(color: AppColors.goldDeep),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: AppSpacing.xl),
                 for (final gender in Gender.values) ...[
                   LabbaikButton(

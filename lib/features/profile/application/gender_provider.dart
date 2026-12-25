@@ -15,39 +15,50 @@ enum Gender {
 /// Whether to ask for the gender on first opening. Switched on in main.
 final genderQuestionProvider = Provider<bool>((ref) => false);
 
-/// The answer, kept on the phone only. It decides whether the journal offers
-/// "Sedang berhalangan". `ready` is false until it has been read.
-final genderProvider =
-    NotifierProvider<GenderNotifier, ({bool ready, Gender? gender})>(
-      GenderNotifier.new,
-    );
+typedef GenderAnswer = ({bool ready, Gender? gender, bool changed});
 
-class GenderNotifier extends Notifier<({bool ready, Gender? gender})> {
+/// The answer, kept on the phone only. It decides whether the journal offers
+/// "Sedang berhalangan". It can be changed once. `ready` is false until it
+/// has been read.
+final genderProvider = NotifierProvider<GenderNotifier, GenderAnswer>(
+  GenderNotifier.new,
+);
+
+class GenderNotifier extends Notifier<GenderAnswer> {
   static const storageKey = 'user_gender';
+  static const changedKey = 'user_gender_changed';
 
   @override
-  ({bool ready, Gender? gender}) build() {
+  GenderAnswer build() {
     unawaited(_load());
-    return (ready: false, gender: null);
+    return (ready: false, gender: null, changed: false);
   }
 
   Future<void> _load() async {
     Gender? gender;
+    var changed = false;
     try {
       final prefs = await SharedPreferences.getInstance();
       gender = Gender.values.asNameMap()[prefs.getString(storageKey)];
+      changed = prefs.getBool(changedKey) ?? false;
     } catch (_) {
       // Unreadable: stays unknown.
       return;
     }
     // A choice made while reading wins.
-    if (ref.mounted && !state.ready) state = (ready: true, gender: gender);
+    if (ref.mounted && !state.ready) {
+      state = (ready: true, gender: gender, changed: changed);
+    }
   }
 
+  /// The first answer, or the one change allowed after it.
   Future<void> choose(Gender gender) async {
-    state = (ready: true, gender: gender);
+    final isChange = state.gender != null;
+    if (gender == state.gender || (isChange && state.changed)) return;
+    state = (ready: true, gender: gender, changed: isChange);
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (isChange) await prefs.setBool(changedKey, true);
       await prefs.setString(storageKey, gender.name);
     } catch (_) {
       // Asked again next time.

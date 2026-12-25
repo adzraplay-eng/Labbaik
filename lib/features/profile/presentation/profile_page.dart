@@ -232,18 +232,54 @@ class _AccountState extends ConsumerState<_Account> {
   }
 }
 
-/// Lets a wrong first answer be corrected.
+/// Lets a wrong first answer be corrected, once.
 class _GenderCard extends ConsumerWidget {
   const _GenderCard();
 
+  Future<void> _change(
+    BuildContext context,
+    WidgetRef ref,
+    Gender gender,
+  ) async {
+    final answer = ref.read(genderProvider);
+    if (gender == answer.gender) return;
+    final notifier = ref.read(genderProvider.notifier);
+    // The first answer needs no warning here: nothing is being replaced.
+    if (answer.gender != null) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Ubah menjadi ${gender.label}?'),
+          content: const Text(
+            'Perubahan ini hanya bisa dilakukan satu kali. Setelah diubah, '
+            'jenis kelamin tidak bisa diganti lagi.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Batal'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Ubah'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    await notifier.choose(gender);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final chosen = ref.watch(genderProvider).gender;
+    final answer = ref.watch(genderProvider);
+    final text = Theme.of(context).textTheme;
     return LabbaikCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Jenis kelamin', style: Theme.of(context).textTheme.titleSmall),
+          Text('Jenis kelamin', style: text.titleSmall),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: AppSpacing.sm,
@@ -251,11 +287,19 @@ class _GenderCard extends ConsumerWidget {
               for (final gender in Gender.values)
                 ChoiceChip(
                   label: Text(gender.label),
-                  selected: chosen == gender,
-                  onSelected: (_) =>
-                      ref.read(genderProvider.notifier).choose(gender),
+                  selected: answer.gender == gender,
+                  onSelected: answer.changed
+                      ? null
+                      : (_) => _change(context, ref, gender),
                 ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            answer.changed
+                ? 'Sudah diubah satu kali, tidak bisa diubah lagi.'
+                : 'Hanya bisa diubah satu kali.',
+            style: text.bodySmall,
           ),
         ],
       ),
