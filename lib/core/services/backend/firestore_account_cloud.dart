@@ -46,15 +46,30 @@ class FirestoreAccountCloud implements AccountCloud {
         .collection(BackendCollections.paiFiles)
         .doc(fileId)
         .collection('parts');
-    // A piece never changes, so the phone's copy is used when it has one.
-    final data = await Future.wait([
-      for (var n = 0; n < parts; n++)
-        pieces
-            .doc('$n')
-            .get()
-            .then((doc) => (doc.data()!['data'] as Blob).bytes),
-    ]);
-    return Uint8List.fromList([for (final piece in data) ...piece]);
+    // One piece at a time, each with its own time limit, so a slow
+    // connection still finishes.
+    final file = BytesBuilder(copy: false);
+    for (var n = 0; n < parts; n++) {
+      file.add(await _piece(pieces.doc('$n')));
+    }
+    return file.takeBytes();
+  }
+
+  /// A piece never changes, so the phone's copy is used when it has one; that
+  /// also saves the free download allowance.
+  Future<Uint8List> _piece(DocumentReference<Map<String, dynamic>> ref) async {
+    DocumentSnapshot<Map<String, dynamic>>? doc;
+    try {
+      doc = await ref.get(const GetOptions(source: Source.cache));
+    } on FirebaseException {
+      // Not on the phone yet.
+    }
+    if (doc == null || !doc.exists) {
+      doc = await ref
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 60));
+    }
+    return (doc.data()!['data'] as Blob).bytes;
   }
 
   @override

@@ -44,6 +44,7 @@ function loginPage(auth) {
   onAuthStateChanged(auth, (user) => {
     if (user) location.replace('index.html');
   });
+  // While one save runs, nothing else may change which material it is for.
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     say('');
@@ -87,10 +88,11 @@ function materials(db, user) {
   let editing = null;
   let items = [];
   let lockTimer;
+  let busy = false;
 
   const setUnlocked = (value) => {
     unlocked = value;
-    form.querySelector('fieldset').disabled = !value;
+    form.querySelector('fieldset').disabled = !value || busy;
     render();
   };
 
@@ -151,9 +153,23 @@ function materials(db, user) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (busy) return;
+    // Offline, a write would wait for ever instead of failing.
+    if (!navigator.onLine) return say('Tidak ada internet.');
+    busy = true;
+    setUnlocked(unlocked);
+    try {
+      await saveMaterial(editing);
+    } finally {
+      busy = false;
+      setUnlocked(unlocked);
+    }
+  });
+
+  async function saveMaterial(target) {
     const value = (name) => form.elements[name].value.trim();
     const file = form.elements.pdf.files[0];
-    const old = items.find((item) => item.id === editing);
+    const old = items.find((item) => item.id === target);
     let bytes;
     if (file) {
       if (value('link')) return say('Isi tautan atau PDF, jangan keduanya.');
@@ -174,8 +190,6 @@ function materials(db, user) {
       updatedBy: user.uid,
       updatedAt: serverTimestamp(),
     };
-    const save = $('material-save');
-    save.disabled = true;
     try {
       // The pieces go first, so students never see a half-uploaded file.
       let stored = {};
@@ -186,7 +200,7 @@ function materials(db, user) {
         stored = { fileId, fileName, fileParts };
       }
       try {
-        await setDoc(editing ? doc(list, editing) : doc(list), { ...data, ...stored });
+        await setDoc(target ? doc(list, target) : doc(list), { ...data, ...stored });
       } catch (error) {
         if (file) await removePieces(stored).catch(() => {});
         throw error;
@@ -196,10 +210,8 @@ function materials(db, user) {
       reset();
     } catch {
       say('Tidak tersimpan. Periksa isian, atau masukkan kunci lagi.');
-    } finally {
-      save.disabled = false;
     }
-  });
+  }
   $('material-cancel').addEventListener('click', reset);
 
   function edit(item) {
@@ -239,7 +251,7 @@ function materials(db, user) {
     const node = element('button', label);
     node.type = 'button';
     node.className = 'plain';
-    node.disabled = !unlocked;
+    node.disabled = !unlocked || busy;
     node.addEventListener('click', onClick);
     return node;
   };

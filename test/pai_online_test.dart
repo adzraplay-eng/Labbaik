@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:labbaik/app.dart';
@@ -128,6 +130,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(pdfs.single.$1, 'iman.pdf');
     expect(pdfs.single.$2, [1, 2, 3]);
+  });
+
+  testWidgets('tapping twice opens a PDF once', (tester) async {
+    final gate = Completer<void>();
+    final cloud = FakeAccountCloud()
+      ..files['f1'] = [
+        [1],
+        [2],
+      ]
+      ..fileGate = gate.future
+      ..publish('a', pdf('Berkas'));
+    await open(tester, cloud, '${AppRoutes.paiMaterials}/X/rangkuman');
+    await tester.tap(find.text('Berkas'));
+    await tester.pump();
+    await tester.tap(find.text('Berkas'));
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(pdfs, hasLength(1));
   });
 
   testWidgets('a PDF with a missing piece says so', (tester) async {

@@ -13,10 +13,10 @@ text = subprocess.run(['pdftotext', '-enc', 'UTF-8', '-layout', pdf, '-'],
 lines = text.replace('\r', '').split('\n')
 
 # The ayah of each Arabic passage, in the order they appear.
-REFS = ['7:23', '19:56 19:57', '71:10 71:11', '29:14', '11:38', '11:47', '11:44',
+REFS = ['7:23', '19:56 19:57', '71:10 71:11 71:12', '29:14', '11:38', '11:47', '11:44',
         '41:15', '11:52', '11:51', '46:24', '7:73', '11:65', '7:79', '21:69',
         '37:102', '2:127', '12:86', '12:87', '21:83', '21:87', '3:38']
-WHOLE = {'19:56 19:57', '71:10 71:11'}
+WHOLE = {'19:56 19:57', '71:10 71:11 71:12'}
 
 arabic = re.compile('[\u0600-\u06ff]')
 
@@ -62,11 +62,14 @@ NAMES = ['Adam', 'Idris', 'Nuh', 'Hud', 'Saleh', 'Ibrahim', 'Luth', 'Ismail', 'I
 
 def blocks(a, b):
     out, kind, buf, last = [], None, [], ''
+    lessons = False  # inside the closing Hikmah part
 
     def flush():
         nonlocal kind, buf
         if buf:
-            out.append([kind, ' '.join(buf)])
+            joined = ' '.join(buf)
+            # A word broken at the end of a line: "kebun- kebun".
+            out.append([kind, re.sub(r'(?<=\w)- (?=\w)', '-', joined)])
         kind, buf = None, []
 
     for i in range(a + 1, b):
@@ -88,9 +91,10 @@ def blocks(a, b):
         title = (numbered and len(s) < 80
                  and (not s.endswith(('.', ':', ';', ',')) or s.endswith(('A.S.', 'a.s.')))
                  and '. ' not in numbered[1])
-        if title or re.match(r'^(Hikmah( dan Pelajaran)?( yang| dari|$)|Sumber$)', s) and len(s) < 80 and (not s.endswith('.') or s.endswith('A.S.')):
+        if title and not lessons or re.match(r'^(Hikmah( dan Pelajaran)?( yang| dari|$)|Sumber$)', s) and len(s) < 80 and (not s.endswith('.') or s.endswith('A.S.')):
             flush()
             out.append(['h', s])
+            lessons = lessons or 'Hikmah' in s
             last = s
             continue
         if s.startswith('●'):
@@ -99,7 +103,7 @@ def blocks(a, b):
         elif numbered:
             flush()
             kind, buf = 'p', [s]
-        elif s.startswith(('Artinya', 'Latin:', 'Sumber:')) or (len(last) < 68 and last.endswith(('.', ':', '”'))):
+        elif s.startswith(('Artinya', 'Latin:', 'Sumber:')) or (len(last) < 68 and last.endswith(('.', ':', '”', '.”'))):
             flush()
             kind, buf = 'p', [s]
         elif buf:

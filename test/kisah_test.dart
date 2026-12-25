@@ -28,6 +28,34 @@ void main() {
     }
   });
 
+  List<List> story(int n) =>
+      (jsonDecode(File('assets/kisah/$n.json').readAsStringSync()) as List)
+          .cast<List>();
+
+  test('lessons are never cut into a heading and a leftover', () {
+    for (var n = 1; n <= 25; n++) {
+      final blocks = story(n);
+      final start = blocks.indexWhere(
+        (b) => b[0] == 'h' && '${b[1]}'.contains('Hikmah'),
+      );
+      final after = blocks
+          .skip(start + 1)
+          .where((b) => b[0] == 'h' && !'${b[1]}'.startsWith('Sumber'));
+      expect(after, isEmpty, reason: prophetNames[n - 1]);
+      expect(
+        blocks.any((b) => RegExp(r'\w- \w').hasMatch('${b[1]}')),
+        isFalse,
+        reason: '${prophetNames[n - 1]}: broken hyphen',
+      );
+    }
+  });
+
+  test("Nuh's verse runs to the end of ayah 12", () {
+    final quran = jsonDecode(File('assets/quran/71.json').readAsStringSync());
+    final arabic = story(3).where((b) => b[0] == 'ar').map((b) => b[1]).join();
+    expect(arabic, contains((quran[11][0] as String).trim()));
+  });
+
   testWidgets('each prophet opens their own story', (tester) async {
     await open(tester, AppRoutes.prophetStories);
     await tester.tap(find.text('Nabi Adam'));

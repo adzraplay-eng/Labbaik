@@ -7,6 +7,9 @@ import '../../../shared/widgets/feature_tile.dart';
 import '../application/materials_provider.dart';
 import '../domain/pai_material.dart';
 
+/// Files being downloaded, so a second tap does not open them twice.
+final _downloading = <String>{};
+
 /// One section of a class: what the admins published, newest first. Changes show while the page is open.
 class SectionPage extends ConsumerWidget {
   const SectionPage({super.key, required this.grade, required this.section});
@@ -31,15 +34,16 @@ class SectionPage extends ConsumerWidget {
     // Taken now: the page may be gone when the download finishes.
     final cloud = ref.read(accountCloudProvider);
     final openPdf = ref.read(pdfOpenerProvider);
+    if (!_downloading.add(material.fileId)) return;
     say('Mengunduh PDF...');
     var opened = false;
     try {
-      final bytes = await cloud!
-          .file(material.fileId, material.fileParts)
-          .timeout(const Duration(seconds: 60));
+      final bytes = await cloud!.file(material.fileId, material.fileParts);
       opened = await openPdf(material.fileName, bytes);
     } catch (_) {
       // Reported below.
+    } finally {
+      _downloading.remove(material.fileId);
     }
     messenger.hideCurrentSnackBar();
     if (!opened) {

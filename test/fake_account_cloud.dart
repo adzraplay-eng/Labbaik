@@ -19,8 +19,12 @@ class FakeAccountCloud implements AccountCloud {
   final published = <String, Day>{};
   final files = <String, List<List<int>>>{};
 
+  /// Holds back downloads until it completes.
+  Future<void>? fileGate;
+
   @override
   Future<Uint8List> file(String fileId, int parts) async {
+    await fileGate;
     final stored = files[fileId] ?? const [];
     if (stored.length < parts) throw Exception('missing piece');
     return Uint8List.fromList([for (final p in stored.take(parts)) ...p]);
