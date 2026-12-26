@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, doc, getDoc, getDocs, serverTimestamp, updateDoc,
+  collection, doc, getDoc, getDocs, serverTimestamp, Timestamp, updateDoc,
 } from 'firebase/firestore';
 
 await import('./seed.mjs');
@@ -176,14 +176,42 @@ test('the oldest waiting question is first, and the filters work', async () => {
   await choose('filter-status', 'answered');
   assert.deepEqual(await rows(), ['Sudah dijawab?']);
   await choose('filter-status', '');
-  await choose('filter-category', 'Fikih dan Tata Cara Ibadah');
+  await choose('filter-category', 'Fikih dan ibadah');
   assert.deepEqual(await rows(), ['Pertanyaan lama']);
   await choose('filter-category', '');
+});
+
+test('each question shows a name or Anonim', async () => {
+  const names = () => js(`[...document.querySelectorAll('#question-rows tr td:nth-child(2)')]
+    .map((e) => e.textContent)`);
+  assert.deepEqual(await names(), ['Aisyah', 'Anonim', 'Anonim']);
+});
+
+test('a hidden page does not mark a question as seen', async () => {
+  await js(`Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })`);
+  await openQuestion('Pertanyaan lama');
+  await sleep(1000);
+  assert.equal((await question('lama')).status, 'waiting');
+  await js(`delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'))`);
+  await eventually(async () => (await question('lama')).status === 'consulting', 'seen once visible');
+  // Back to how the next tests expect it.
+  await stored((db) => updateDoc(doc(db, 'consultations', 'lama'), {
+    status: 'waiting', updatedAt: Timestamp.fromDate(new Date('2026-12-20')),
+  }));
+  await openQuestion('Sudah dijawab?');
+  await js(`location.reload()`);
+  await sleep(500);
+  await until(`document.querySelectorAll('#question-rows button').length === 3`, 'questions');
 });
 
 test('markup in a question shows as text', async () => {
   assert.equal(await js(`document.querySelectorAll('#question-rows img').length`), 0);
   assert.equal(await js('window.pwned ?? 0'), 0);
+});
+
+test('the thread names the asker', async () => {
+  await openQuestion('Sudah dijawab?');
+  assert.match(await js(`document.getElementById('thread-meta').textContent`), /^Anonim · Akidah dan keimanan · Sudah Dijawab/);
 });
 
 test('opening marks a waiting question, and leaves an answered one alone', async () => {
@@ -232,10 +260,41 @@ test('sending asks first; cancel sends nothing, OK answers', async () => {
   await until(`document.getElementById('messages').textContent.includes('Boleh.')`, 'the thread');
 });
 
+test('sending straight after opening a waiting question is not refused', async () => {
+  await js(`window.confirm = () => true`);
+  await send('Network.emulateNetworkConditions', {
+    offline: false, latency: 1500, downloadThroughput: -1, uploadThroughput: -1,
+  });
+  await js(`(() => {
+    document.getElementById('status').textContent = '';
+    [...document.querySelectorAll('#question-rows button')]
+      .find((b) => b.textContent === ${JSON.stringify(xss)}).click();
+    const f = document.getElementById('reply-form');
+    f.elements.text.value = 'Cepat';
+    f.requestSubmit();
+  })()`);
+  // The shortened "no answer" warning may pass by first on this slow network.
+  await until(`${status} !== '' && !${status}.startsWith('Belum ada jawaban')`, 'an outcome');
+  assert.equal(await js(status), 'Balasan terkirim.');
+  await send('Network.emulateNetworkConditions', {
+    offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+  });
+  assert.equal((await question('baru')).status, 'answered');
+  // The next tests work on this one.
+  await openQuestion('Pertanyaan lama');
+});
+
 test('FAQ can be added, edited and deleted', async () => {
-  await js(`location.hash = 'faq'`);
+  await js(`location.hash = 'faq'; window.asked = []; window.confirm = (m) => { window.asked.push(m); return false; }`);
   await fill('faq-form', {
-    category: 'Akidah dan Keimanan', question: ' Apa itu iman? ', answer: ' Percaya. ', reference: '', explanation: '',
+    category: 'Lainnya', question: 'Batal?', answer: 'Ya.', reference: '', explanation: '',
+  });
+  await sleep(1000);
+  assert.deepEqual(await js('window.asked'), ['Sudah disetujui guru PAI?']);
+  assert.deepEqual(await faqs(), []);
+  await js(`window.confirm = () => true`);
+  await fill('faq-form', {
+    category: 'Lainnya', question: ' Apa itu iman? ', answer: ' Percaya. ', reference: '', explanation: '',
   });
   await eventually(async () => (await faqs()).length === 1, 'add');
   assert.equal((await faqs())[0].question, 'Apa itu iman?');
@@ -248,6 +307,14 @@ test('FAQ can be added, edited and deleted', async () => {
   assert.equal((await faqs()).length, 1);
 
   await until(`!document.querySelector('#faq-form fieldset').disabled`, 'ready');
+  // "Ubah" while a save is running is ignored.
+  assert.equal(await js(`(() => {
+    const fields = document.querySelector('#faq-form fieldset');
+    fields.disabled = true;
+    document.querySelector('#faq-rows button').click();
+    fields.disabled = false;
+    return document.getElementById('faq-heading').textContent;
+  })()`), 'Tambah tanya jawab');
   await js(`window.confirm = () => true; document.querySelectorAll('#faq-rows button')[1].click()`);
   await eventually(async () => (await faqs()).length === 0, 'delete');
 });

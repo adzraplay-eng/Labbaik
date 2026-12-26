@@ -83,6 +83,26 @@ void main() {
     expect((message.text, message.fromStaff), ('lagi', false));
   });
 
+  test('the seven categories, in the order of the form', () {
+    expect(consultationCategories, [
+      'Akidah dan keimanan',
+      'Fikih dan ibadah',
+      'Akhlak dan adab',
+      'Muamalah dan hubungan sosial',
+      'Permasalahan sehari-hari',
+      'Keluarga dan hubungan antarmanusia',
+      'Lainnya',
+    ]);
+  });
+
+  test('a name is stored trimmed, and left out when blank', () async {
+    await cloud.ask('a@x.id', 'Lainnya', 'q', name: '  Aisyah ');
+    await cloud.ask('a@x.id', 'Lainnya', 'q', name: '   ');
+    await cloud.ask('a@x.id', 'Lainnya', 'q');
+    expect(cloud.threads.values.map((t) => t['name']), ['Aisyah', null, null]);
+    expect(cloud.threads.values.where((t) => t.containsKey('name')).length, 1);
+  });
+
   test('reply sets status back to waiting', () async {
     cloud.threads['1'] = thread('a@x.id', 'q', 1, status: 'answered');
     final c = await start();

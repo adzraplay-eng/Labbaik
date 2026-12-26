@@ -16,6 +16,8 @@ class SendForm extends StatefulWidget {
     required this.send,
     required this.onSent,
     this.header = const [],
+    this.footer = const [],
+    this.hint,
   });
 
   final String label;
@@ -23,8 +25,12 @@ class SendForm extends StatefulWidget {
   final Future<void> Function(String text) send;
   final VoidCallback onSent;
 
-  /// Extra fields above the text box, validated with it.
+  /// Extra fields above and below the text box, validated and saved with it.
   final List<Widget> header;
+  final List<Widget> footer;
+
+  /// Shown inside the empty text box.
+  final String? hint;
 
   @override
   State<SendForm> createState() => _SendFormState();
@@ -53,6 +59,7 @@ class _SendFormState extends State<SendForm> {
 
   Future<void> _submit() async {
     if (_busy || !_formKey.currentState!.validate()) return;
+    _formKey.currentState!.save();
     FocusScope.of(context).unfocus();
     final messenger = ScaffoldMessenger.of(context);
     setState(() {
@@ -110,8 +117,14 @@ class _SendFormState extends State<SendForm> {
             decoration: InputDecoration(
               labelText: widget.label,
               alignLabelWithHint: true,
+              hintText: widget.hint,
+              hintMaxLines: 4,
+              floatingLabelBehavior: widget.hint == null
+                  ? null
+                  : FloatingLabelBehavior.always,
             ),
           ),
+          ...widget.footer,
           const SizedBox(height: AppSpacing.md),
           if (_error != null) ...[
             Semantics(

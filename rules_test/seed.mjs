@@ -25,17 +25,17 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(c.firestore(), 'secrets/admin'), { key: 'kunci-uji-coba-123' });
   await setDoc(doc(c.firestore(), 'roles', consultant), { roles: ['consultant'] });
   // updatedAt runs against createdAt, so a wrong sort shows.
-  const ask = (id, category, question, status, created, updated) => setDoc(
+  const ask = (id, category, question, status, created, updated, name) => setDoc(
     doc(c.firestore(), 'consultations', id), {
-      uid: 'siswa-uji', category, question, status,
+      uid: 'siswa-uji', category, question, status, ...(name && { name }),
       createdAt: Timestamp.fromDate(new Date(created)),
       updatedAt: Timestamp.fromDate(new Date(updated)),
     },
   );
-  await ask('dijawab', 'Akidah dan Keimanan', 'Sudah dijawab?', 'answered', '2026-12-01', '2026-12-02');
-  await ask('lama', 'Fikih dan Tata Cara Ibadah', 'Pertanyaan lama', 'waiting', '2026-12-03', '2026-12-20');
-  await ask('baru', 'Akidah dan Keimanan', '<img src=x onerror="window.pwned=1">', 'waiting', '2026-12-10', '2026-12-10');
-  await ask('rusak', 'Akidah dan Keimanan', 'Status aneh', 'entah', '2026-12-01', '2026-12-01');
+  await ask('dijawab', 'Akidah dan keimanan', 'Sudah dijawab?', 'answered', '2026-12-01', '2026-12-02');
+  await ask('lama', 'Fikih dan ibadah', 'Pertanyaan lama', 'waiting', '2026-12-03', '2026-12-20', 'Aisyah');
+  await ask('baru', 'Akidah dan keimanan', '<img src=x onerror="window.pwned=1">', 'waiting', '2026-12-10', '2026-12-10');
+  await ask('rusak', 'Akidah dan keimanan', 'Status aneh', 'entah', '2026-12-01', '2026-12-01');
 });
 await env.cleanup();
 console.log('seeded', localId);

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ class AskPage extends ConsumerStatefulWidget {
 
 class _AskPageState extends ConsumerState<AskPage> {
   String? _category;
+  String? _name;
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +33,33 @@ class _AskPageState extends ConsumerState<AskPage> {
           child: SendForm(
             // A draft never carries over to another account.
             key: ValueKey(uid),
-            label: 'Pertanyaanmu',
+            label: 'Pertanyaan',
+            hint:
+                'Jelaskan pertanyaan atau permasalahan yang ingin '
+                'dikonsultasikan secara lengkap.',
             maxLength: 2000,
             header: [
+              const Text(
+                'Silakan sampaikan pertanyaanmu seputar ajaran Islam. '
+                'Pertanyaan akan ditinjau oleh anggota Rohis dan '
+                'dikonsultasikan terlebih dahulu kepada guru PAI sebelum '
+                'dijawab. Riwayat konsultasi bersifat pribadi dan hanya dapat '
+                'dilihat oleh pengguna yang bersangkutan.',
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              TextFormField(
+                maxLength: 60,
+                maxLengthEnforcement: MaxLengthEnforcement.none,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Nama (opsional)',
+                  helperText: 'Kosongkan jika ingin anonim.',
+                ),
+                validator: (value) =>
+                    value!.trim().length > 60 ? 'Maksimal 60 karakter.' : null,
+                onSaved: (value) => _name = value,
+              ),
+              const SizedBox(height: AppSpacing.md),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 isExpanded: true,
@@ -46,15 +72,37 @@ class _AskPageState extends ConsumerState<AskPage> {
                 validator: (value) => value == null ? 'Pilih kategori.' : null,
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Pertanyaanmu dibaca oleh tim Rohis dan bisa dibicarakan '
-                'dengan guru PAI.',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpacing.md),
             ],
-            send: (text) =>
-                ref.read(accountCloudProvider)!.ask(uid!, _category!, text),
+            footer: [
+              const SizedBox(height: AppSpacing.sm),
+              FormField<bool>(
+                initialValue: false,
+                validator: (value) =>
+                    value! ? null : 'Centang persetujuan dulu.',
+                builder: (field) => CheckboxListTile(
+                  value: field.value,
+                  onChanged: (value) => field.didChange(value),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    'Saya memahami bahwa pertanyaan akan diproses oleh '
+                    'anggota Rohis dan dikonsultasikan kepada guru PAI.',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  subtitle: field.hasError
+                      ? Text(
+                          field.errorText!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        )
+                      : null,
+                ),
+              ),
+            ],
+            send: (text) => ref
+                .read(accountCloudProvider)!
+                .ask(uid!, _category!, text, name: _name),
             onSent: () => context.go(AppRoutes.consultation),
           ),
         ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:labbaik/core/routing/app_routes.dart';
+import 'package:labbaik/core/utils/date_format.dart';
 import 'package:labbaik/features/consultation/domain/consultation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,13 +57,23 @@ Future<void> pressSend(WidgetTester tester) async {
   await press(tester, send);
 }
 
-/// Opens the form with a category chosen and [text] typed.
-Future<void> writeQuestion(WidgetTester tester, String text) async {
+const consent =
+    'Saya memahami bahwa pertanyaan akan diproses oleh anggota Rohis dan '
+    'dikonsultasikan kepada guru PAI.';
+
+/// Opens the form with a category chosen, [text] typed and, unless [agree] is
+/// false, the consent box ticked.
+Future<void> writeQuestion(
+  WidgetTester tester,
+  String text, {
+  bool agree = true,
+}) async {
   await open(tester, '${AppRoutes.consultation}/tanya');
   await press(tester, find.text('Kategori'));
   await tester.tap(find.text(category).last);
   await tester.pumpAndSettle();
-  await fill(tester, 'Pertanyaanmu', text);
+  await fill(tester, 'Pertanyaan', text);
+  if (agree) await press(tester, find.text(consent));
 }
 
 void main() {
@@ -87,9 +98,56 @@ void main() {
     await press(tester, find.widgetWithText(FilledButton, 'Tanya'));
     expect(
       find.text(
-        'Pertanyaanmu dibaca oleh tim Rohis dan bisa dibicarakan dengan '
-        'guru PAI.',
+        'Silakan sampaikan pertanyaanmu seputar ajaran Islam. Pertanyaan akan '
+        'ditinjau oleh anggota Rohis dan dikonsultasikan terlebih dahulu '
+        'kepada guru PAI sebelum dijawab. Riwayat konsultasi bersifat pribadi '
+        'dan hanya dapat dilihat oleh pengguna yang bersangkutan.',
       ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Jelaskan pertanyaan atau permasalahan yang ingin dikonsultasikan '
+        'secara lengkap.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('bisa dibicarakan'), findsNothing);
+    final ys = [
+      for (final text in ['Nama (opsional)', 'Kategori', 'Pertanyaan', consent])
+        tester.getTopLeft(find.text(text).last).dy,
+    ];
+    expect(ys, [...ys]..sort());
+  });
+
+  testWidgets('without consent nothing is sent', (tester) async {
+    await writeQuestion(tester, 'Belum setuju', agree: false);
+    await pressSend(tester);
+    expect(find.text('Centang persetujuan dulu.'), findsOneWidget);
+    expect(cloud.threads, isEmpty);
+    await press(tester, find.text(consent));
+    await pressSend(tester);
+    expect(cloud.threads, hasLength(1));
+  });
+
+  testWidgets('a name is optional and at most 60 characters', (tester) async {
+    await writeQuestion(tester, 'Dengan nama');
+    await fill(tester, 'Nama (opsional)', 'a' * 61);
+    await pressSend(tester);
+    expect(find.text('Maksimal 60 karakter.'), findsOneWidget);
+    expect(cloud.threads, isEmpty);
+    await fill(tester, 'Nama (opsional)', ' Aisyah ');
+    await pressSend(tester);
+    expect(cloud.threads.values.single['name'], 'Aisyah');
+  });
+
+  testWidgets('history shows category, date and status', (tester) async {
+    addThread();
+    await open(tester, AppRoutes.consultation);
+    expect(find.text('Riwayat Konsultasi'), findsOneWidget);
+    expect(find.text('Sudah Dijawab'), findsOneWidget);
+    expect(
+      find.text('$category · ${AppDateFormat.fullDate(DateTime(2026, 12, 1))}'),
       findsOneWidget,
     );
   });
@@ -98,7 +156,7 @@ void main() {
     await writeQuestion(tester, '   \n ');
     await pressSend(tester);
     expect(find.text('Tulis dulu pesanmu.'), findsOneWidget);
-    await fill(tester, 'Pertanyaanmu', 'a' * 2001);
+    await fill(tester, 'Pertanyaan', 'a' * 2001);
     await pressSend(tester);
     expect(find.text('Maksimal 2000 karakter.'), findsOneWidget);
     expect(cloud.threads, isEmpty);
@@ -109,6 +167,7 @@ void main() {
     await pressSend(tester);
     expect(find.text('Bolehkah?'), findsOneWidget);
     expect(find.text('Menunggu Diproses'), findsOneWidget);
+    expect(cloud.threads.values.single.containsKey('name'), isFalse);
   });
 
   testWidgets('a double tap sends once', (tester) async {
@@ -217,6 +276,38 @@ void main() {
     expect(find.text('Jawab akidah'), findsOneWidget);
     expect(find.text('Penjelasan singkat'), findsOneWidget);
     expect(find.textContaining('QS 112:1'), findsOneWidget);
+  });
+
+  testWidgets('FAQ search looks in questions and answers', (tester) async {
+    cloud.faqEntries
+      ..['1'] = {
+        'category': category,
+        'question': 'Niat puasa',
+        'answer': 'Di dalam hati',
+      }
+      ..['2'] = {
+        'category': consultationCategories[1],
+        'question': 'Tayamum',
+        'answer': 'Saat tidak ada AIR',
+      };
+    await open(tester, AppRoutes.faq, signedIn: false);
+    expect(find.text('Pertanyaan Umum'), findsOneWidget);
+
+    final search = find.byType(TextField);
+    await tester.enterText(search, ' air ');
+    await tester.pumpAndSettle();
+    expect(find.text('Tayamum'), findsOneWidget);
+    expect(find.text('Niat puasa'), findsNothing);
+    expect(find.text(category), findsNothing); // its heading goes too
+
+    await tester.enterText(search, 'NIAT');
+    await tester.pumpAndSettle();
+    expect(find.text('Niat puasa'), findsOneWidget);
+    expect(find.text('Tayamum'), findsNothing);
+
+    await tester.enterText(search, 'zakat');
+    await tester.pumpAndSettle();
+    expect(find.text('Tidak ada yang cocok'), findsOneWidget);
   });
 
   testWidgets('an empty FAQ shows an empty state', (tester) async {

@@ -8,33 +8,46 @@ import '../../../shared/widgets/state_views.dart';
 import '../application/consultation_providers.dart';
 import '../domain/consultation.dart';
 
-/// The public, reviewed questions and answers, by category.
-class FaqPage extends ConsumerWidget {
+/// The public, reviewed questions and answers, searchable and by category.
+class FaqPage extends ConsumerStatefulWidget {
   const FaqPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FaqPage> createState() => _FaqPageState();
+}
+
+class _FaqPageState extends ConsumerState<FaqPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tanya Jawab')),
+      appBar: AppBar(title: const Text('Pertanyaan Umum')),
       body: SafeArea(
         child: switch (ref.watch(faqProvider)) {
           AsyncValue(:final value?) when value.isEmpty => const EmptyView(
             title: 'Belum ada tanya jawab',
             icon: Icons.help_outline,
           ),
-          AsyncValue(:final value?) => ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          AsyncValue(:final value?) => Column(
             children: [
-              for (final category in consultationCategories)
-                if (value.any((e) => e.category == category)) ...[
-                  SectionHeader(title: category),
-                  for (final entry in value)
-                    if (entry.category == category) ...[
-                      _FaqCard(entry, key: ValueKey(entry.id)),
-                      const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
-                    ],
-                  const SizedBox(height: AppSpacing.md),
-                ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  0,
+                ),
+                child: TextField(
+                  onChanged: (text) => setState(() => _query = text),
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    hintText: 'Cari pertanyaan atau jawaban',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                ),
+              ),
+              Expanded(child: _results(value)),
             ],
           ),
           AsyncValue(hasError: true) => ErrorView(
@@ -44,6 +57,41 @@ class FaqPage extends ConsumerWidget {
           _ => const LoadingView(),
         },
       ),
+    );
+  }
+
+  Widget _results(List<FaqEntry> all) {
+    final query = _query.trim().toLowerCase();
+    final found = [
+      for (final entry in all)
+        if (entry.question.toLowerCase().contains(query) ||
+            entry.answer.toLowerCase().contains(query))
+          entry,
+    ];
+    if (found.isEmpty) {
+      // Scrolls, so an open keyboard cannot squeeze it into an overflow.
+      return const SingleChildScrollView(
+        child: EmptyView(
+          title: 'Tidak ada yang cocok',
+          message: 'Coba kata lain.',
+          icon: Icons.search_off,
+        ),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      children: [
+        for (final category in consultationCategories)
+          if (found.any((e) => e.category == category)) ...[
+            SectionHeader(title: category),
+            for (final entry in found)
+              if (entry.category == category) ...[
+                _FaqCard(entry, key: ValueKey(entry.id)),
+                const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
+              ],
+            const SizedBox(height: AppSpacing.md),
+          ],
+      ],
     );
   }
 }

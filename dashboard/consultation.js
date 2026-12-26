@@ -12,12 +12,13 @@ export function element(tag, text) {
 }
 
 const categories = [
-  'Akidah dan Keimanan',
-  'Fikih dan Tata Cara Ibadah',
-  'Akhlak dan Adab dalam Kehidupan',
-  'Muamalah dan Hubungan Sosial',
-  'Permasalahan Kehidupan Sehari-hari',
-  'Keluarga dan Hubungan Antarmanusia',
+  'Akidah dan keimanan',
+  'Fikih dan ibadah',
+  'Akhlak dan adab',
+  'Muamalah dan hubungan sosial',
+  'Permasalahan sehari-hari',
+  'Keluarga dan hubungan antarmanusia',
+  'Lainnya',
 ];
 // In queue order.
 const statuses = {
@@ -32,6 +33,7 @@ const say = (message) => {
   $('status').scrollIntoView({ block: 'nearest' });
 };
 const millis = (time) => time?.toMillis() ?? Date.now();
+const asker = (item) => (typeof item.name === 'string' && item.name) || 'Anonim';
 const when = (time) => (time ? time.toDate().toLocaleDateString('id-ID', { dateStyle: 'medium' }) : '');
 
 function button(label, onClick, className = 'plain') {
@@ -99,6 +101,7 @@ function questions(db, user) {
   // Seen by staff: a waiting question on screen becomes consulting.
   async function markSeen() {
     const item = current();
+    if (document.visibilityState !== 'visible') return;
     if (item?.status !== 'waiting' || item.id === refused || !navigator.onLine) return;
     try {
       await updateDoc(doc(list, item.id), { status: 'consulting', updatedAt: serverTimestamp() });
@@ -120,18 +123,18 @@ function questions(db, user) {
         const open_ = button(item.question, () => open(item.id), 'plain question');
         if (item.id === openId) open_.setAttribute('aria-current', 'true');
         title.append(open_);
-        row.append(title, element('td', item.category), element('td', statuses[item.status]),
+        row.append(title, element('td', asker(item)), element('td', item.category), element('td', statuses[item.status]),
           element('td', when(item.createdAt)));
         return row;
       });
-    fillRows('question-rows', rows, 4);
+    fillRows('question-rows', rows, 5);
   }
 
   function renderThread() {
     const item = current();
     $('thread').hidden = !item;
     if (!item) return;
-    $('thread-meta').textContent = `${item.category} · ${statuses[item.status]} · ${when(item.createdAt)}`;
+    $('thread-meta').textContent = `${asker(item)} · ${item.category} · ${statuses[item.status]} · ${when(item.createdAt)}`;
     $('thread-question').textContent = item.question;
   }
 
@@ -170,6 +173,16 @@ function questions(db, user) {
     $('thread').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
+  // The question's time once our own "seen" write is on the server. Until then
+  // it is this computer's guess, which would look like a new message.
+  const serverTime = (id) => new Promise((done, fail) => {
+    const unsubscribe = onSnapshot(doc(list, id), { includeMetadataChanges: true }, (snapshot) => {
+      if (snapshot.metadata.hasPendingWrites) return;
+      unsubscribe();
+      done(snapshot.data()?.updatedAt);
+    }, fail);
+  });
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const id = openId;
@@ -177,14 +190,14 @@ function questions(db, user) {
     const reference = form.elements.reference.value.trim();
     if (!id || form.querySelector('fieldset').disabled) return;
     if (!text) return say('Tulis balasannya dulu.');
-    // What is on screen now. confirm() holds back new data, so read it first.
-    const seen = current()?.updatedAt;
-    if (!confirm('Sudah dikonsultasikan dengan guru PAI?')) return;
     save(form, async () => {
+      // What is on screen now. confirm() holds back new data, so read it first.
+      const seen = await serverTime(id);
+      if (!confirm('Sudah dikonsultasikan dengan guru PAI?')) return '';
       // A follow-up nobody has read must not end up marked answered.
       const sent = await runTransaction(db, async (transaction) => {
         const snapshot = await transaction.get(doc(list, id));
-        if (!snapshot.data().updatedAt.isEqual(seen)) return false;
+        if (!seen || !snapshot.data().updatedAt.isEqual(seen)) return false;
         transaction.set(doc(collection(list, id, 'messages')), {
           from: 'staff',
           author: user.uid,
@@ -205,6 +218,7 @@ function questions(db, user) {
   $('filter-status').addEventListener('change', renderList);
   $('filter-category').addEventListener('change', renderList);
   addEventListener('online', markSeen);
+  document.addEventListener('visibilitychange', markSeen);
 
   const order = Object.keys(statuses);
   onSnapshot(list, (snapshot) => {
@@ -235,6 +249,8 @@ function faq(db, user) {
   };
 
   function edit(item) {
+    // A save in progress resets the form when it ends.
+    if (form.querySelector('fieldset').disabled) return;
     editing = item.id;
     for (const name of names) form.elements[name].value = item[name] ?? '';
     $('faq-heading').textContent = 'Ubah tanya jawab';
@@ -259,6 +275,7 @@ function faq(db, user) {
     event.preventDefault();
     const data = Object.fromEntries(names.map((name) => [name, form.elements[name].value.trim()]));
     if (!data.question || !data.answer) return say('Isi pertanyaan dan jawaban.');
+    if (form.querySelector('fieldset').disabled || !confirm('Sudah disetujui guru PAI?')) return;
     save(form, async () => {
       const entry = { ...data, updatedBy: user.uid, updatedAt: serverTimestamp() };
       // Update, so an entry someone else deleted is not brought back.

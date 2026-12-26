@@ -13,12 +13,13 @@ enum ConsultationStatus {
 
 /// The database rules accept these and no others.
 const consultationCategories = <String>[
-  'Akidah dan Keimanan',
-  'Fikih dan Tata Cara Ibadah',
-  'Akhlak dan Adab dalam Kehidupan',
-  'Muamalah dan Hubungan Sosial',
-  'Permasalahan Kehidupan Sehari-hari',
-  'Keluarga dan Hubungan Antarmanusia',
+  'Akidah dan keimanan',
+  'Fikih dan ibadah',
+  'Akhlak dan adab',
+  'Muamalah dan hubungan sosial',
+  'Permasalahan sehari-hari',
+  'Keluarga dan hubungan antarmanusia',
+  'Lainnya',
 ];
 
 String _optional(Object? value) => value is String ? value : '';

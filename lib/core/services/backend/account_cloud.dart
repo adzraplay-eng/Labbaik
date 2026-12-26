@@ -39,8 +39,14 @@ abstract interface class AccountCloud {
   /// The public FAQ by id.
   Stream<Map<String, Day>> faq();
 
-  /// Sends a new question. Throws without the server; nothing is queued.
-  Future<void> ask(String uid, String category, String question);
+  /// Sends a new question, anonymous when [name] is blank. Throws without the
+  /// server; nothing is queued.
+  Future<void> ask(
+    String uid,
+    String category,
+    String question, {
+    String? name,
+  });
 
   /// Adds the asker's follow-up and sets the question back to waiting. Throws
   /// without the server.

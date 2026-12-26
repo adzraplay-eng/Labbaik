@@ -253,7 +253,7 @@ test('PDF pieces need both locks and stay within limits', async () => {
 
 const question = (change = {}) => ({
   uid: 'ana',
-  category: 'Akidah dan Keimanan',
+  category: 'Akidah dan keimanan',
   question: 'Bagaimana menjaga iman?',
   status: 'waiting',
   createdAt: serverTimestamp(),
@@ -270,7 +270,7 @@ const message = (change = {}) => ({
 const reply = (change = {}) =>
   message({ from: 'staff', author: 'sari', ...change });
 const faq = (change = {}) => ({
-  category: 'Fikih dan Tata Cara Ibadah',
+  category: 'Fikih dan ibadah',
   question: 'Kapan boleh tayamum?',
   answer: 'Saat tidak ada air.',
   reference: '',
@@ -336,12 +336,33 @@ test('bad questions are refused', async () => {
     question({ question: '' }),
     question({ question: 'x'.repeat(2001) }),
     question({ question: 5 }),
-    question({ name: 'Ana' }),
+    question({ category: 'Akidah dan Keimanan' }),
+    question({ name: '' }),
+    question({ name: 'x'.repeat(61) }),
+    question({ name: 5 }),
+    question({ name: null }),
+    question({ email: 'ana@x.id' }),
     question({ createdAt: new Date(2000, 0, 1) }),
     question({ updatedAt: new Date(2000, 0, 1) }),
   ];
   for (const data of bad) await assertFails(setDoc(thread(ana()), data));
   await assertSucceeds(setDoc(thread(ana()), question({ question: 'x'.repeat(2000) })));
+});
+
+test('the seven categories and an optional name are accepted', async () => {
+  const categories = ['Akidah dan keimanan', 'Fikih dan ibadah', 'Akhlak dan adab',
+    'Muamalah dan hubungan sosial', 'Permasalahan sehari-hari',
+    'Keluarga dan hubungan antarmanusia', 'Lainnya'];
+  await seedThread();
+  for (const [i, category] of categories.entries()) {
+    await assertSucceeds(setDoc(thread(ana(), `c${i}`), question({ category })));
+    await assertSucceeds(setDoc(doc(sari(), `faq/c${i}`), faq({ category })));
+  }
+  await assertSucceeds(setDoc(thread(ana(), 'named'), question({ name: 'x'.repeat(60) })));
+  // Nobody adds or changes a name afterwards.
+  for (const db of [ana(), sari()]) {
+    await assertFails(updateDoc(thread(db), { name: 'Lain', status: 'waiting', updatedAt: serverTimestamp() }));
+  }
 });
 
 test('the owner adds user messages only', async () => {

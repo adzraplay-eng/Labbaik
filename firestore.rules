@@ -159,10 +159,10 @@ service cloud.firestore {
     }
 
     function validCategory(category) {
-      return category in ['Akidah dan Keimanan', 'Fikih dan Tata Cara Ibadah',
-        'Akhlak dan Adab dalam Kehidupan', 'Muamalah dan Hubungan Sosial',
-        'Permasalahan Kehidupan Sehari-hari',
-        'Keluarga dan Hubungan Antarmanusia'];
+      return category in ['Akidah dan keimanan', 'Fikih dan ibadah',
+        'Akhlak dan adab', 'Muamalah dan hubungan sosial',
+        'Permasalahan sehari-hari', 'Keluarga dan hubungan antarmanusia',
+        'Lainnya'];
     }
 
     function validText(value, max) {
@@ -174,7 +174,7 @@ service cloud.firestore {
         .hasOnly(fields);
     }
 
-    // No name or email: staff see the question, not who asked.
+    // Never an email. A name only if the asker typed one.
     match /consultations/{id} {
       function path() {
         return /databases/$(database)/documents/consultations/$(id);
@@ -190,7 +190,9 @@ service cloud.firestore {
         && (resource.data.uid == request.auth.uid || isStaff());
       allow create: if isOwner(request.resource.data.uid)
         && request.resource.data.keys().hasOnly(['uid', 'category',
-            'question', 'status', 'createdAt', 'updatedAt'])
+            'question', 'status', 'createdAt', 'updatedAt', 'name'])
+        && (!('name' in request.resource.data)
+          || validText(request.resource.data.name, 60))
         && validCategory(request.resource.data.category)
         && validText(request.resource.data.question, 2000)
         && request.resource.data.status == 'waiting'

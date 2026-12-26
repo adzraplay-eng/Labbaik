@@ -133,7 +133,7 @@ const knowledgeFeatures = [
     available: true,
   ),
   FeatureLink(
-    title: 'Tanya Jawab',
+    title: 'Pertanyaan Umum',
     subtitle: 'Pertanyaan yang sering diajukan',
     icon: Icons.help_outline,
     route: AppRoutes.faq,

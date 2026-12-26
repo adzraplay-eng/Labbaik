@@ -159,18 +159,23 @@ class FakeAccountCloud implements AccountCloud {
   }
 
   @override
-  Future<void> ask(String uid, String category, String question) =>
-      _transaction(() {
-        final now = DateTime.now();
-        threads['new${_ids++}'] = {
-          'uid': uid,
-          'category': category,
-          'question': question.trim(),
-          'status': 'waiting',
-          'createdAt': now,
-          'updatedAt': now,
-        };
-      });
+  Future<void> ask(
+    String uid,
+    String category,
+    String question, {
+    String? name,
+  }) => _transaction(() {
+    final now = DateTime.now();
+    threads['new${_ids++}'] = {
+      'uid': uid,
+      'category': category,
+      'question': question.trim(),
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      'status': 'waiting',
+      'createdAt': now,
+      'updatedAt': now,
+    };
+  });
 
   @override
   Future<void> reply(String uid, String consultationId, String text) =>

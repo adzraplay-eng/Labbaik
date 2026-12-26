@@ -126,13 +126,19 @@ class FirestoreAccountCloud implements AccountCloud {
   // Transactions, so that offline these fail instead of sending later.
 
   @override
-  Future<void> ask(String uid, String category, String question) {
+  Future<void> ask(
+    String uid,
+    String category,
+    String question, {
+    String? name,
+  }) {
     final doc = _consultations.doc();
     return _db.runTransaction((transaction) async {
       transaction.set(doc, {
         'uid': uid,
         'category': category,
         'question': question.trim(),
+        if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
         'status': 'waiting',
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),

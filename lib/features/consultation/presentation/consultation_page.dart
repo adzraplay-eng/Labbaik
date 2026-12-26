@@ -38,13 +38,13 @@ class ConsultationPage extends ConsumerWidget {
             ),
             const SizedBox(height: AppSpacing.md),
             FeatureTile(
-              title: 'Tanya Jawab',
+              title: 'Pertanyaan Umum',
               subtitle: 'Lihat pertanyaan yang sering diajukan',
               icon: Icons.help_outline,
               onTap: () => context.go(AppRoutes.faq),
             ),
             const SizedBox(height: AppSpacing.lg),
-            const SectionHeader(title: 'Pertanyaan saya'),
+            const SectionHeader(title: 'Riwayat Konsultasi'),
             ...switch (ref.watch(consultationsProvider)) {
               AsyncValue(:final value?) when value.isEmpty => const [
                 EmptyView(
