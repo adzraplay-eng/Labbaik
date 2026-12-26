@@ -62,9 +62,9 @@ void main() {
 
   test('status labels are the three Indonesian strings', () {
     expect(ConsultationStatus.values.map((s) => s.label), [
-      'Menunggu Jawaban',
-      'Sedang Dikonsultasikan',
-      'Telah Dijawab',
+      'Menunggu Diproses',
+      'Sedang Diproses',
+      'Sudah Dijawab',
     ]);
   });
 
@@ -132,6 +132,20 @@ void main() {
     await signIn('b@x.id');
     expect(questions(c), isEmpty);
     expect(seen.expand((l) => l), isEmpty);
+  });
+
+  test('switching user drops the old messages', () async {
+    cloud.threadMessages['1'] = {
+      'm': {'from': 'user', 'text': 'rahasia A', 'createdAt': DateTime(2026)},
+    };
+    final c = await start();
+    await signIn('a@x.id');
+    addTearDown(c.listen(messagesProvider('1'), (_, _) {}).close);
+    await pumpEventQueue();
+    expect(c.read(messagesProvider('1')).value, hasLength(1));
+    cloud.holdMessages = true;
+    await signIn('b@x.id');
+    expect(c.read(messagesProvider('1')).value, isNull);
   });
 
   test('bad document is skipped', () async {

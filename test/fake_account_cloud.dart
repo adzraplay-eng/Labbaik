@@ -113,6 +113,12 @@ class FakeAccountCloud implements AccountCloud {
   /// Questions by id, each with its `uid`.
   final threads = <String, Day>{};
   final threadMessages = <String, Map<String, Day>>{};
+
+  /// Message streams stay loading, as on a slow connection.
+  bool holdMessages = false;
+
+  /// Holds back sends until it completes.
+  Future<void>? sendGate;
   final faqEntries = <String, Day>{};
   var _ids = 0;
 
@@ -138,14 +144,16 @@ class FakeAccountCloud implements AccountCloud {
   );
 
   @override
-  Stream<Map<String, Day>> messages(String consultationId) =>
-      _live(() => {...?threadMessages[consultationId]});
+  Stream<Map<String, Day>> messages(String consultationId) => holdMessages
+      ? StreamController<Map<String, Day>>().stream
+      : _live(() => {...?threadMessages[consultationId]});
 
   @override
   Stream<Map<String, Day>> faq() => _live(() => {...faqEntries});
 
   /// A transaction: throws offline and changes nothing.
   Future<void> _transaction(void Function() change) async {
+    await sendGate;
     if (offline) throw Exception('offline');
     await _write(change);
   }

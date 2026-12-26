@@ -2,9 +2,9 @@ import '../../../core/services/backend/account_cloud.dart';
 
 /// Where a question stands, named as in the database.
 enum ConsultationStatus {
-  waiting('Menunggu Jawaban'),
-  consulting('Sedang Dikonsultasikan'),
-  answered('Telah Dijawab');
+  waiting('Menunggu Diproses'),
+  consulting('Sedang Diproses'),
+  answered('Sudah Dijawab');
 
   const ConsultationStatus(this.label);
 

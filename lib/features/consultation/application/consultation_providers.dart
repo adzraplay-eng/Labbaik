@@ -28,10 +28,18 @@ final consultationsOfProvider = StreamProvider.autoDispose
     });
 
 /// The follow-ups and answers of one question, oldest first.
-final messagesProvider = StreamProvider.autoDispose
-    .family<List<Message>, String>((ref, id) {
+final messagesProvider = Provider.autoDispose
+    .family<AsyncValue<List<Message>>, String>(
+      (ref, id) => ref.watch(messagesOfProvider((uid: _uid(ref), id: id))),
+    );
+
+/// One stream per account and question, for the same reason as the list. To
+/// retry, invalidate this one.
+final messagesOfProvider = StreamProvider.autoDispose
+    .family<List<Message>, ({String? uid, String id})>((ref, key) {
+      final (:uid, :id) = key;
       final cloud = ref.watch(accountCloudProvider);
-      if (cloud == null || _uid(ref) == null) return Stream.value(const []);
+      if (cloud == null || uid == null) return Stream.value(const []);
       return cloud
           .messages(id)
           .map(

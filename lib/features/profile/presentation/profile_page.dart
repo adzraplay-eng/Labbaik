@@ -209,6 +209,12 @@ class _AccountState extends ConsumerState<_Account> {
         ),
         const SizedBox(height: AppSpacing.lg),
         const SectionHeader(title: 'Akun saya'),
+        FeatureTile(
+          title: 'Riwayat konsultasi',
+          icon: Icons.forum_outlined,
+          onTap: () => context.go(AppRoutes.consultation),
+        ),
+        const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
         for (final (icon, title) in _upcoming) ...[
           FeatureTile(title: title, icon: icon, comingSoon: true),
           const SizedBox(height: AppSpacing.sm + AppSpacing.xs),
@@ -312,7 +318,6 @@ class _GenderCard extends ConsumerWidget {
 const _upcoming = [
   (Icons.bookmark_border, 'Bookmark'),
   (Icons.receipt_long_outlined, 'Riwayat donasi'),
-  (Icons.forum_outlined, 'Riwayat konsultasi'),
   (Icons.notifications_none_outlined, 'Pengaturan notifikasi'),
 ];
 
