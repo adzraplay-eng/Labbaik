@@ -111,6 +111,9 @@ void main() {
       );
       expect(afterLoginLocation('https://contoh.invalid'), AppRoutes.home);
       expect(afterLoginLocation(null), AppRoutes.home);
+      for (final dots in ['/profil/../sedekah', '/profil/%2e%2e/sedekah']) {
+        expect(afterLoginLocation(dots), AppRoutes.home, reason: dots);
+      }
     });
 
     test('wrong password and unknown email give the same message', () {

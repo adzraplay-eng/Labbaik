@@ -39,5 +39,8 @@ String? authRedirect({required Uri uri, required bool? signedIn}) {
 
 /// Where to go after signing in. Only known private pages are accepted, so a
 /// crafted link cannot send the user somewhere unexpected.
-String afterLoginLocation(String? from) =>
-    from != null && _isProtected(from) ? from : AppRoutes.home;
+String afterLoginLocation(String? from) {
+  // Parsed first: "/profil/../sedekah" is not under Profil.
+  final path = Uri.tryParse(from ?? '')?.path;
+  return path != null && _isProtected(path) ? path : AppRoutes.home;
+}
