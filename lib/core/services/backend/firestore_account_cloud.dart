@@ -91,14 +91,100 @@ class FirestoreAccountCloud implements AccountCloud {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
+  CollectionReference<Map<String, dynamic>> get _consultations =>
+      _db.collection(BackendCollections.consultations);
+
+  CollectionReference<Map<String, dynamic>> _messages(String consultationId) =>
+      _consultations
+          .doc(consultationId)
+          .collection(BackendCollections.messages);
+
+  /// Documents by id, with Firebase times turned into [DateTime].
+  Stream<Map<String, Day>> _live(Query<Map<String, dynamic>> query) =>
+      query.snapshots().map(
+        (all) => {
+          for (final doc in all.docs)
+            doc.id: {
+              for (final MapEntry(:key, :value) in doc.data().entries)
+                key: value is Timestamp ? value.toDate() : value,
+            },
+        },
+      );
+
+  @override
+  Stream<Map<String, Day>> consultations(String uid) =>
+      _live(_consultations.where('uid', isEqualTo: uid));
+
+  @override
+  Stream<Map<String, Day>> messages(String consultationId) =>
+      _live(_messages(consultationId));
+
+  @override
+  Stream<Map<String, Day>> faq() =>
+      _live(_db.collection(BackendCollections.faq));
+
+  // Transactions, so that offline these fail instead of sending later.
+
+  @override
+  Future<void> ask(String uid, String category, String question) {
+    final doc = _consultations.doc();
+    return _db.runTransaction((transaction) async {
+      transaction.set(doc, {
+        'uid': uid,
+        'category': category,
+        'question': question.trim(),
+        'status': 'waiting',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
+  Future<void> reply(String uid, String consultationId, String text) {
+    final message = _messages(consultationId).doc();
+    return _db.runTransaction((transaction) async {
+      transaction.set(message, {
+        'from': 'user',
+        'author': uid,
+        'text': text.trim(),
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      transaction.update(_consultations.doc(consultationId), {
+        'status': 'waiting',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
   @override
   Future<void> deleteAll(String uid) async {
-    final days = await _journal(uid)
-        .get(const GetOptions(source: Source.server));
-    // Transactions, not batches: a transaction fails without the server, while
-    // a batch would wait and delete later, after the app said it had not.
-    // Each takes at most 500 changes.
-    final docs = [for (final doc in days.docs) doc.reference, _user(uid)];
+    const server = GetOptions(source: Source.server);
+    final threads = await _consultations
+        .where('uid', isEqualTo: uid)
+        .get(server);
+    // One question at a time: the rules look up each question, and allow only
+    // 20 lookups per transaction. Its messages go first, since without it they
+    // could no longer be deleted.
+    // shortcut: an answer sent between the read and the delete stays behind,
+    // unreadable to students; a Cloud Function would be needed to close that.
+    for (final thread in threads.docs) {
+      final messages = await _messages(thread.id).get(server);
+      await _delete([
+        for (final doc in messages.docs) doc.reference,
+        thread.reference,
+      ]);
+    }
+    final days = await _journal(uid).get(server);
+    await _delete([for (final doc in days.docs) doc.reference, _user(uid)]);
+  }
+
+  /// Deletes [docs] in order. Transactions, not batches: a transaction fails
+  /// without the server, while a batch would wait and delete later, after the
+  /// app said it had not. Each takes at most 500 changes.
+  Future<void> _delete(
+    List<DocumentReference<Map<String, dynamic>>> docs,
+  ) async {
     for (var start = 0; start < docs.length; start += 500) {
       await _db.runTransaction((transaction) async {
         for (final doc in docs.skip(start).take(500)) {
