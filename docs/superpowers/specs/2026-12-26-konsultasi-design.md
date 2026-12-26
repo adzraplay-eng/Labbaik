@@ -51,10 +51,10 @@ These replace the unused `consultation_answers` name in
 
 ## Status
 
-- New question: Menunggu Jawaban.
-- Rohis presses "Sedang dikonsultasikan": Sedang Dikonsultasikan.
-- Rohis sends an answer: Telah Dijawab.
-- User replies: back to Menunggu Jawaban.
+- New question: Menunggu Diproses.
+- A Rohis member or admin opens a waiting question: Sedang Diproses, automatically (owner, 2026-12-26).
+- Rohis sends an answer: Sudah Dijawab.
+- User replies: back to Menunggu Diproses.
 
 ## Access rules
 
@@ -98,7 +98,7 @@ the system, that is a second role and a draft state: say so before the build.
 ## Dashboard
 
 - Konsultasi panel: list with status and category filter (oldest waiting
-  first), thread, reply box with reference, "Sedang dikonsultasikan" button.
+  first), thread, reply box with reference; opening a waiting question marks it Sedang Diproses.
 - FAQ panel: add, edit, delete.
 - A consultant sees only these two panels. Text is rendered as text, never HTML.
 

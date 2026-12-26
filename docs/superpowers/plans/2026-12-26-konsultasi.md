@@ -14,7 +14,7 @@
 
 - Work in `D:\dev\labbaik`, branch `konsultasi`. No push, no publishing of rules or dashboard without the owner's OK.
 - Categories, verbatim: `Akidah dan Keimanan`, `Fikih dan Tata Cara Ibadah`, `Akhlak dan Adab dalam Kehidupan`, `Muamalah dan Hubungan Sosial`, `Permasalahan Kehidupan Sehari-hari`, `Keluarga dan Hubungan Antarmanusia`.
-- Status `waiting` / `consulting` / `answered` shows as `Menunggu Jawaban` / `Sedang Dikonsultasikan` / `Telah Dijawab`.
+- Status `waiting` / `consulting` / `answered` shows as `Menunggu Diproses` / `Sedang Diproses` / `Sudah Dijawab`.
 - Limits: question 1 to 2000, message 1 to 4000, reference up to 500.
 - No name or email on a question or message.
 - Privacy note, verbatim: `Pertanyaanmu dibaca oleh tim Rohis dan bisa dibicarakan dengan guru PAI.`
@@ -106,7 +106,7 @@ faqProvider             // StreamProvider<List<FaqEntry>>
 - [ ] **Step 1: Write failing tests:**
   - guest opening `/pengetahuan/konsultasi` or `/pengetahuan/konsultasi/abc` lands on login; `/pengetahuan/tanya-jawab` stays public
   - empty list shows an empty state and the "Tanya" button
-  - ask: privacy note visible; empty question is rejected; valid one appears with `Menunggu Jawaban`
+  - ask: privacy note visible; empty question is rejected; valid one appears with `Menunggu Diproses`
   - thread shows question, staff reply and its reference; replying adds one message
   - double tap sends once
   - offline send shows an error and keeps the text
@@ -130,7 +130,7 @@ faqProvider             // StreamProvider<List<FaqEntry>>
 - [ ] **Step 1: Write failing tests** (seed a consultant `rohis@labbaik.test` and one waiting question):
   - consultant sees only the Konsultasi and FAQ panels, no admin key card
   - oldest waiting question is listed first; status and category filters work
-  - "Sedang dikonsultasikan" changes status
+  - opening a `waiting` question sets `consulting` (no button); opening an `answered` one changes nothing
   - sending asks `Sudah dikonsultasikan dengan guru PAI?`; cancel sends nothing; OK adds a `staff` message and sets `answered`
   - `<img src=x onerror=...>` in a question shows as text
   - FAQ add, edit, delete
