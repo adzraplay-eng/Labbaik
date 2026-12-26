@@ -152,3 +152,11 @@ Diproses, Sedang Diproses, Sudah Dijawab), answer, reference or dalil.
 **Pertanyaan Umum** (the FAQ): common questions already answered and approved
 by the PAI teacher, with no user identity. Category, question list, answer,
 dalil or reference, search box.
+
+## Roles changed (owner, 2026-12-26, after the build)
+
+This overrides older text about who may do what.
+
+- `consultant` can do everything `admin` can (same sign-in, same admin key for
+  changing data), plus Konsultasi and FAQ.
+- `admin` alone cannot read or answer questions, or write the FAQ.

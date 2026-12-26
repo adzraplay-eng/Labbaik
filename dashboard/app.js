@@ -75,16 +75,17 @@ function dashboard(auth, db) {
     } catch {
       return say('Tidak bisa memeriksa akses. Periksa internet, lalu muat ulang.');
     }
-    const admin = roles.includes('admin');
-    if (!admin && !roles.includes('consultant')) {
+    // A consultant is an admin who also answers questions.
+    const consultant = roles.includes('consultant');
+    if (!consultant && !roles.includes('admin')) {
       $('gate-exit').hidden = false;
       return say(`Akun ${user.email} tidak punya akses. ID akun: ${user.uid}`);
     }
-    document.body.classList.toggle('consultant', !admin);
+    document.body.classList.toggle('consultant', consultant);
     document.body.classList.remove('gate');
-    say(admin ? 'Masukkan kunci admin untuk mengubah data.' : '');
-    consultation(db, user);
-    if (admin) materials(db, user);
+    say('Masukkan kunci admin untuk mengubah data.');
+    if (consultant) consultation(db, user);
+    materials(db, user);
   });
 }
 

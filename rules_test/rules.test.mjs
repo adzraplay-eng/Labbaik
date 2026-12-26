@@ -415,11 +415,18 @@ test('a consultant replies and changes the status', async () => {
   await assertFails(deleteDoc(msg(sari(), 's1')));
 });
 
-test('an admin is staff without the key', async () => {
+test('an admin cannot do consultation work, even with the key', async () => {
   await seedThread();
-  await seedAdmin();
-  await assertSucceeds(getDocs(collection(ana(), 'consultations')));
-  await assertSucceeds(setDoc(doc(ana(), 'faq/a'), faq({ updatedBy: 'ana' })));
+  await seedAdmin({ sessionAge: 0 });
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'roles/budi'), { roles: ['admin'] });
+  });
+  await assertFails(getDocs(collection(budi(), 'consultations')));
+  await assertFails(getDoc(thread(budi())));
+  await assertFails(getDocs(msgs(budi())));
+  await assertFails(setDoc(msg(budi(), 'x'), reply({ author: 'budi' })));
+  await assertFails(updateDoc(thread(budi()), { status: 'answered', updatedAt: serverTimestamp() }));
+  await assertFails(setDoc(doc(budi(), 'faq/a'), faq({ updatedBy: 'budi' })));
 });
 
 test('nobody edits a message', async () => {
@@ -445,13 +452,14 @@ test('the owner deletes a whole thread at once, staff replies too', async () => 
   await assertSucceeds(batch.commit());
 });
 
-test('a consultant cannot write materials', async () => {
+test('a consultant writes materials, but only after typing the key', async () => {
   await seedAdmin({ sessionAge: 0 });
   await seedThread();
-  await assertFails(unlock(sari(), 'sari'));
-  await assertFails(
-    setDoc(doc(sari(), 'pai_materials/a'), material({ updatedBy: 'sari' })),
-  );
+  const write = () =>
+    setDoc(doc(sari(), 'pai_materials/a'), material({ updatedBy: 'sari' }));
+  await assertFails(write());
+  await assertSucceeds(unlock(sari(), 'sari'));
+  await assertSucceeds(write());
 });
 
 test('everyone reads the FAQ, only staff write it', async () => {

@@ -81,14 +81,10 @@ body:has(#masjid:target) .side a[href="#masjid"] {
 }
 section { scroll-margin-top: 100vh; }
 
-/* Rohis members get Konsultasi and FAQ only; Konsultasi is their first page. */
-.consultant .admin-only { display: none !important; }
-.consultant main:not(:has(#faq:target)) #konsultasi { display: block; }
-body.consultant:not(:has(#faq:target)) .side a[href="#konsultasi"] {
-  background: var(--paper);
-  color: var(--green);
-  font-weight: 700;
-}
+/* Konsultasi and FAQ are for Rohis members, not plain admins. An admin who
+   follows a link to one gets Materi PAI. */
+body:not(.consultant) .consultant-only { display: none !important; }
+body:not(.consultant) main:has(.consultant-only:target) #materi { display: block; }
 
 /* Section heading: plain type over a double rule. */
 .banner {

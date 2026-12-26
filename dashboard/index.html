@@ -13,23 +13,23 @@
 <body class="gate">
   <nav class="side">
     <div class="brand">Labbaik<small>Dasbor Admin</small></div>
-    <a href="#materi" class="admin-only">Materi PAI</a>
-    <a href="#konsultasi">Konsultasi</a>
-    <a href="#faq">FAQ</a>
-    <a href="#pengguna" class="admin-only">Pengguna</a>
-    <a href="#sedekah" class="admin-only">Program Sedekah</a>
-    <a href="#qris" class="admin-only">QRIS Donasi</a>
-    <a href="#masjid" class="admin-only">Masjid Dibantu</a>
+    <a href="#materi">Materi PAI</a>
+    <a href="#konsultasi" class="consultant-only">Konsultasi</a>
+    <a href="#faq" class="consultant-only">FAQ</a>
+    <a href="#pengguna">Pengguna</a>
+    <a href="#sedekah">Program Sedekah</a>
+    <a href="#qris">QRIS Donasi</a>
+    <a href="#masjid">Masjid Dibantu</a>
     <button type="button" class="out plain" id="sign-out">Keluar</button>
   </nav>
   <main>
     <p class="notice" id="status" role="status">Menghubungkan&hellip;</p>
     <p id="gate-exit" hidden><button type="button" class="plain">Keluar</button></p>
-    <div class="card key admin-only">
+    <div class="card key">
       <div><h2>Kunci admin</h2><p class="hint">Masukkan kunci untuk membuka pengubahan selama 1 jam.</p></div>
       <form id="key-form" method="post"><fieldset disabled><input type="password" name="key" autocomplete="off" aria-label="Kunci admin" required><button type="submit">Buka kunci</button></fieldset></form>
     </div>
-    <section id="pengguna" class="admin-only">
+    <section id="pengguna">
       <header class="banner"><h1>Pengguna</h1><p>Berapa yang sedang memakai aplikasi.</p></header>
       <div class="stats">
         <div class="card stat"><h2>Sedang online</h2><p class="number">&ndash;</p><p class="hint">Membuka aplikasi dalam 5 menit terakhir.</p></div>
@@ -38,36 +38,36 @@
       </div>
       <p class="hint">Hanya pengguna yang sudah masuk yang dihitung; tamu tidak terlihat.</p>
     </section>
-    <section id="materi" class="admin-only">
+    <section id="materi">
       <header class="banner"><h1>Materi PAI</h1><p>Tambah, ubah, dan hapus materi kelas X, XI, dan XII.</p></header>
 <div class="card"><h2 id="material-heading">Tambah materi</h2><form id="material-form" method="post"><fieldset disabled><div class="grid"><label>Judul<input type="text" name="title" required maxlength="200"></label><label>Kelas<select name="grade"><option>X</option><option>XI</option><option>XII</option></select></label><label>Bagian<select name="section"><option>Materi PAI</option><option>Rangkuman</option><option>PowerPoint</option><option>Quizizz</option><option>Kisi-kisi STS</option><option>Kisi-kisi SAS</option></select></label><label>Topik<input type="text" name="topic" maxlength="200"></label><label>Tautan berkas (https)<input type="url" name="link" pattern="https://.+" maxlength="2000"></label><label>Atau berkas PDF<input type="file" name="pdf" accept="application/pdf,.pdf"><span class="hint" id="file-hint">Maks. 15 MB.</span></label><label>Tanggal unggah<input type="date" name="date" required></label><label>Deskripsi<textarea rows="3" name="description" maxlength="2000"></textarea></label></div><button type="submit" id="material-save">Tambah materi</button> <button type="button" id="material-cancel" class="plain" hidden>Batal</button></fieldset></form></div><div class="card "><h2>Daftar materi</h2><div class="table"><table>
   <thead><tr><th>Judul</th><th>Kelas</th><th>Bagian</th><th>Tanggal</th><th>Aksi</th></tr></thead>
   <tbody id="material-rows"><tr><td colspan="5" class="empty">Memuat&hellip;</td></tr></tbody>
 </table></div></div>
     </section>
-    <section id="konsultasi">
+    <section id="konsultasi" class="consultant-only">
       <header class="banner"><h1>Konsultasi</h1><p>Pertanyaan siswa. Yang menunggu paling lama ada di atas.</p></header>
 <div class="card"><h2>Daftar pertanyaan</h2><div class="grid"><label>Status<select id="filter-status"><option value="">Semua status</option></select></label><label>Kategori<select id="filter-category"><option value="">Semua kategori</option></select></label></div><div class="table"><table>
   <thead><tr><th>Pertanyaan</th><th>Nama</th><th>Kategori</th><th>Status</th><th>Dikirim</th></tr></thead>
   <tbody id="question-rows"><tr><td colspan="5" class="empty">Memuat&hellip;</td></tr></tbody>
 </table></div></div><div class="card" id="thread" hidden><h2>Percakapan</h2><p class="hint" id="thread-meta"></p><p class="asked" id="thread-question"></p><ul id="messages"></ul><form id="reply-form" method="post"><fieldset><div class="grid"><label>Balasan<textarea rows="5" name="text" required maxlength="4000"></textarea></label><label>Rujukan (boleh kosong)<input type="text" name="reference" maxlength="500"></label></div><button type="submit">Kirim balasan</button></fieldset></form></div>
     </section>
-    <section id="faq">
+    <section id="faq" class="consultant-only">
       <header class="banner"><h1>FAQ</h1><p>Terlihat oleh semua orang. Terbitkan hanya jawaban yang sudah ditinjau guru PAI.</p></header>
 <div class="card"><h2 id="faq-heading">Tambah tanya jawab</h2><form id="faq-form" method="post"><fieldset disabled><div class="grid"><label>Kategori<select name="category"></select></label><label>Pertanyaan<textarea rows="2" name="question" required maxlength="2000"></textarea></label><label>Jawaban<textarea rows="5" name="answer" required maxlength="4000"></textarea></label><label>Rujukan<input type="text" name="reference" maxlength="500"></label><label>Penjelasan singkat<textarea rows="3" name="explanation" maxlength="4000"></textarea></label></div><button type="submit" id="faq-save">Tambah</button> <button type="button" id="faq-cancel" class="plain" hidden>Batal</button></fieldset></form></div><div class="card"><h2>Daftar tanya jawab</h2><div class="table"><table>
   <thead><tr><th>Pertanyaan</th><th>Kategori</th><th>Aksi</th></tr></thead>
   <tbody id="faq-rows"><tr><td colspan="3" class="empty">Memuat&hellip;</td></tr></tbody>
 </table></div></div>
     </section>
-    <section id="sedekah" class="admin-only">
+    <section id="sedekah">
       <header class="banner"><h1>Program Sedekah</h1><p>Deskripsi, kabar, dan formulir tiap program.</p></header>
 <div class="card mint"><h2>Sedekah untuk Palestina</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div><div class="card sand"><h2>Sedekah Seribu Sehari</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div><div class="card sky"><h2>Sedekah untuk Masjid</h2><form><fieldset disabled><div class="grid"><label>Deskripsi program<textarea rows="3"></textarea></label><label>Kabar terbaru<textarea rows="3"></textarea></label><label>Tautan Google Form (https)<input type="url"></label></div><button type="button">Simpan</button></fieldset></form></div>
     </section>
-    <section id="qris" class="admin-only">
+    <section id="qris">
       <header class="banner"><h1>QRIS Donasi</h1><p>Satu QRIS untuk semua program.</p></header>
 <div class="card gold"><h2>QRIS saat ini</h2><div class="qris">Belum ada QRIS.</div><p class="hint">Pemasangan pertama tidak dihitung. Setelah itu QRIS hanya bisa diganti <strong>3 kali</strong>, lalu terkunci untuk semua orang di dasbor, termasuk admin.</p><p class="count">Sisa penggantian: <strong>&ndash;</strong></p><form><fieldset disabled><div class="grid"><label>Gambar QRIS (maks. 500 KB)<input type="file" accept="image/png,image/jpeg"></label></div><button type="button">Pasang QRIS</button></fieldset></form></div>
     </section>
-    <section id="masjid" class="admin-only">
+    <section id="masjid">
       <header class="banner"><h1>Masjid yang Telah Kami Bantu</h1><p>Dokumentasi bantuan yang sudah selesai.</p></header>
 <div class="card "><h2>Tambah masjid</h2><form><fieldset disabled><div class="grid"><label>Nama masjid<input type="text"></label><label>Lokasi<input type="text"></label><label>Tanggal bantuan<input type="date"></label><label>Total bantuan (Rp, hanya jika terverifikasi)<input type="number"></label><label>Deskripsi bantuan<textarea rows="3"></textarea></label><label>Tautan foto (satu per baris)<textarea rows="3"></textarea></label></div><button type="button">Tambah masjid</button></fieldset></form></div><div class="card "><h2>Daftar masjid</h2><div class="table"><table>
   <thead><tr><th>Nama</th><th>Lokasi</th><th>Tanggal</th><th>Total</th><th>Aksi</th></tr></thead>

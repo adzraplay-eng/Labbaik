@@ -152,23 +152,36 @@ async function signInAs(email) {
   await until(`location.pathname === '/index.html' && !document.getElementById('status').textContent.startsWith('Menghubungkan')`, 'dashboard');
 }
 
+test('an admin sees no Konsultasi or FAQ', async () => {
+  await send('Network.setBlockedURLs', { urls: [] });
+  await js(`location.reload()`);
+  await sleep(500);
+  await until(`document.querySelector('#key-form fieldset')?.disabled === false`, 'dashboard');
+  assert.equal((await seen('.side a')).length, 5);
+  await js(`location.hash = 'konsultasi'`);
+  assert.deepEqual(await seen('section h1'), ['Materi PAI']);
+  await js(`location.hash = ''`);
+});
+
 test('an account with no role sees only the refusal', async () => {
   await signInAs('siswa@labbaik.test');
   await until(`${status}.includes('tidak punya akses')`, 'refusal');
   assert.deepEqual(await seen('section, .side a, .key'), []);
 });
 
-test('a consultant sees only Konsultasi and FAQ', async () => {
+test('a consultant sees every admin page, plus Konsultasi and FAQ', async () => {
   await js(`document.querySelector('#gate-exit button').click()`);
   await until(`document.querySelector('#login-form fieldset')?.disabled === false`, 'sign-in form');
   await fill('login-form', { email: 'rohis@labbaik.test', password: 'uji-coba-123' });
-  await until(`document.querySelectorAll('#question-rows button').length === 3`, 'questions');
-  assert.deepEqual(await seen('.side a'), ['Konsultasi', 'FAQ']);
-  assert.deepEqual(await seen('.key'), []);
-  assert.deepEqual(await seen('section h1'), ['Konsultasi']);
-  await js(`location.hash = 'materi'`);
-  assert.deepEqual(await seen('section h1'), ['Konsultasi']);
+  await until(`location.pathname === '/index.html' && document.querySelector('#key-form fieldset')?.disabled === false`, 'dashboard');
+  assert.equal((await seen('.side a')).length, 7);
+  assert.equal((await seen('.key')).length, 1);
+  assert.deepEqual(await seen('section h1'), ['Materi PAI']);
+  await fill('key-form', { key: 'kunci-uji-coba-123' });
+  await until(`document.querySelector('#material-form fieldset').disabled === false`, 'unlock');
   await js(`location.hash = 'konsultasi'`);
+  await until(`document.querySelectorAll('#question-rows button').length === 3`, 'questions');
+  assert.deepEqual(await seen('section h1'), ['Konsultasi']);
 });
 
 test('the oldest waiting question is first, and the filters work', async () => {

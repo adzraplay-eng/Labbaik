@@ -65,8 +65,8 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
-        && 'admin' in get(
-          /databases/$(database)/documents/roles/$(request.auth.uid)).data.roles;
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid))
+          .data.roles.hasAny(['admin', 'consultant']);
     }
 
     function adminKey() {
@@ -150,12 +150,12 @@ service cloud.firestore {
 
     // ---- Konsultasi Islami and FAQ ----
 
-    // Rohis members, and admins. No key: they cannot edit materials.
+    // Rohis members only, not admins. No key needed here.
     function isStaff() {
       return request.auth != null
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
         && get(/databases/$(database)/documents/roles/$(request.auth.uid))
-          .data.roles.hasAny(['consultant', 'admin']);
+          .data.roles.hasAny(['consultant']);
     }
 
     function validCategory(category) {

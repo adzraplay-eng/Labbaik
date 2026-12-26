@@ -1,4 +1,4 @@
-// The Konsultasi and FAQ panels, for Rohis members and admins. firestore.rules
+// The Konsultasi and FAQ panels, for Rohis members only. firestore.rules
 // decides what they may do.
 import {
   addDoc, collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc,
