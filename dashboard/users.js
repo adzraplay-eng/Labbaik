@@ -15,6 +15,24 @@ function node(tag, attributes = {}, text) {
   return made;
 }
 
+// A figure counts up (or down) to its new value.
+function count(id, value) {
+  const box = $(id);
+  if (box.dataset.value === String(value)) return;
+  const from = Number(box.dataset.value ?? 0);
+  box.dataset.value = value;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return (box.textContent = value);
+  const start = performance.now();
+  const step = (now) => {
+    // A newer value has taken over.
+    if (box.dataset.value !== String(value)) return;
+    const t = Math.min(1, Math.max(0, (now - start) / 800));
+    box.textContent = Math.round(from + (value - from) * (1 - (1 - t) ** 3));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // parts: [label, count, colour]
 function pie(box, parts) {
   const total = parts.reduce((sum, [, count]) => sum + count, 0);
@@ -53,9 +71,9 @@ export function users(db) {
     if (!people) return;
     const now = Date.now();
     const here = people.filter((p) => p.lastSeen && now - p.lastSeen.toMillis() < online).length;
-    $('count-online').textContent = here;
-    $('count-offline').textContent = people.length - here;
-    $('count-total').textContent = people.length;
+    count('count-online', here);
+    count('count-offline', people.length - here);
+    count('count-total', people.length);
     pie('pie-now', [['Online', here, colours[0]], ['Offline', people.length - here, colours[1]]]);
     // Oldest first, ending today.
     pie('pie-days', colours.map((colour, i) => {
