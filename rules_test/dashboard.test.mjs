@@ -266,3 +266,32 @@ test('offline, a reply is refused and the text stays', async () => {
   // Nothing was queued.
   assert.equal((await messages('lama')).length, 1);
 });
+
+test('a follow-up that lands during a send is not marked answered', async () => {
+  // confirm() blocks the page, so the student's write goes through the emulator
+  // synchronously ("Bearer owner" skips the rules).
+  await js(`window.confirm = () => {
+    const x = new XMLHttpRequest();
+    x.open('PATCH', 'http://127.0.0.1:8080/v1/projects/demo-labbaik/databases/(default)/documents/consultations/lama?updateMask.fieldPaths=status&updateMask.fieldPaths=updatedAt', false);
+    x.setRequestHeader('Authorization', 'Bearer owner');
+    x.send(JSON.stringify({ fields: {
+      status: { stringValue: 'waiting' }, updatedAt: { timestampValue: new Date().toISOString() },
+    } }));
+    window.wrote = x.status;
+    return true;
+  }`);
+  await fill('reply-form', { text: 'Terlambat', reference: '' });
+  await until(`${status} === 'Ada pesan baru, baca dulu.'`, 'the refusal');
+  assert.equal(await js('window.wrote'), 200);
+  assert.equal((await messages('lama')).length, 1);
+  assert.notEqual((await question('lama')).status, 'answered');
+  assert.equal(await js(typed), 'Terlambat');
+
+  // Having seen it, the same reply goes through.
+  await eventually(async () => (await question('lama')).status === 'consulting', 'seen');
+  await sleep(500);
+  await js(`window.confirm = () => true; document.getElementById('reply-form').requestSubmit()`);
+  await until(`${status} === 'Balasan terkirim.'`, 'sent');
+  assert.equal((await messages('lama')).length, 2);
+  assert.equal((await question('lama')).status, 'answered');
+});

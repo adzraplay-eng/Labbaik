@@ -1,7 +1,7 @@
 // The Konsultasi and FAQ panels, for Rohis members and admins. firestore.rules
 // decides what they may do.
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc, writeBatch,
+  addDoc, collection, deleteDoc, doc, onSnapshot, runTransaction, serverTimestamp, updateDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 // Text is always added as text, never as HTML.
@@ -66,8 +66,7 @@ async function save(form, work, done, failed) {
     60000,
   );
   try {
-    await work();
-    say(done);
+    say((await work()) ?? done);
   } catch {
     say(failed);
   } finally {
@@ -178,18 +177,25 @@ function questions(db, user) {
     const reference = form.elements.reference.value.trim();
     if (!id || form.querySelector('fieldset').disabled) return;
     if (!text) return say('Tulis balasannya dulu.');
+    // What is on screen now. confirm() holds back new data, so read it first.
+    const seen = current()?.updatedAt;
     if (!confirm('Sudah dikonsultasikan dengan guru PAI?')) return;
     save(form, async () => {
-      const batch = writeBatch(db);
-      batch.set(doc(collection(list, id, 'messages')), {
-        from: 'staff',
-        author: user.uid,
-        text,
-        ...(reference && { reference }),
-        createdAt: serverTimestamp(),
+      // A follow-up nobody has read must not end up marked answered.
+      const sent = await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(doc(list, id));
+        if (!snapshot.data().updatedAt.isEqual(seen)) return false;
+        transaction.set(doc(collection(list, id, 'messages')), {
+          from: 'staff',
+          author: user.uid,
+          text,
+          ...(reference && { reference }),
+          createdAt: serverTimestamp(),
+        });
+        transaction.update(doc(list, id), { status: 'answered', updatedAt: serverTimestamp() });
+        return true;
       });
-      batch.update(doc(list, id), { status: 'answered', updatedAt: serverTimestamp() });
-      await batch.commit();
+      if (!sent) return 'Ada pesan baru, baca dulu.';
       drafts.delete(id);
       // Another question may be on screen by now; leave its text alone.
       if (openId === id) form.reset();
