@@ -6,6 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import {
+  collection, doc, getDoc, getDocs, serverTimestamp, updateDoc,
+} from 'firebase/firestore';
 
 await import('./seed.mjs');
 
@@ -73,7 +77,10 @@ before(async () => {
   await until(`document.querySelector('#material-form fieldset').disabled === false`, 'unlock');
 });
 
-after(() => edge.kill());
+after(async () => {
+  edge.kill();
+  await env?.cleanup();
+});
 
 test('nothing can change which material a save is for', async () => {
   await fill('material-form', { title: 'Lain', link: 'https://example.com/a' });
@@ -96,4 +103,166 @@ test('a save the server never answers is reported', async () => {
   await until(`${status}.startsWith('Belum ada jawaban')`, 'the warning');
   // Still locked: the save may yet finish.
   assert.equal((await js(locked))[0], true);
+});
+
+// ---- Konsultasi and FAQ ----
+
+let env;
+// Reads and writes past the rules, to check what the dashboard really stored.
+async function stored(work) {
+  env ??= await initializeTestEnvironment({
+    projectId: 'demo-labbaik', firestore: { host: '127.0.0.1', port: 8080 },
+  });
+  let result;
+  await env.withSecurityRulesDisabled(async (c) => { result = await work(c.firestore()); });
+  return result;
+}
+const question = (qid) => stored(async (db) => (await getDoc(doc(db, 'consultations', qid))).data());
+const messages = (qid) => stored(async (db) => (
+  await getDocs(collection(db, 'consultations', qid, 'messages'))).docs.map((d) => d.data()));
+const faqs = () => stored(async (db) => (await getDocs(collection(db, 'faq'))).docs.map((d) => d.data()));
+
+async function eventually(check, what) {
+  for (let i = 0; i < 50; i++) {
+    if (await check()) return;
+    await sleep(200);
+  }
+  assert.fail(`timed out waiting for ${what}`);
+}
+
+const seen = (selector) => js(`[...document.querySelectorAll('${selector}')]
+  .filter((e) => e.getClientRects().length).map((e) => e.textContent.trim())`);
+const rows = () => js(`[...document.querySelectorAll('#question-rows tr td:first-child')]
+  .map((e) => e.textContent)`);
+const openQuestion = (text) => js(`[...document.querySelectorAll('#question-rows button')]
+  .find((b) => b.textContent === ${JSON.stringify(text)}).click()`);
+const choose = (name, value) => js(`(() => {
+  const select = document.getElementById('${name}');
+  select.value = '${value}';
+  select.dispatchEvent(new Event('change'));
+})()`);
+const typed = `document.getElementById('reply-form').elements.text.value`;
+const xss = '<img src=x onerror="window.pwned=1">';
+
+async function signInAs(email) {
+  await send('Network.setBlockedURLs', { urls: [] });
+  await js(`document.getElementById('sign-out').click()`);
+  await until(`document.querySelector('#login-form fieldset')?.disabled === false`, 'sign-in form');
+  await fill('login-form', { email, password: 'uji-coba-123' });
+  await until(`location.pathname === '/index.html' && !document.getElementById('status').textContent.startsWith('Menghubungkan')`, 'dashboard');
+}
+
+test('an account with no role sees only the refusal', async () => {
+  await signInAs('siswa@labbaik.test');
+  await until(`${status}.includes('tidak punya akses')`, 'refusal');
+  assert.deepEqual(await seen('section, .side a, .key'), []);
+});
+
+test('a consultant sees only Konsultasi and FAQ', async () => {
+  await js(`document.querySelector('#gate-exit button').click()`);
+  await until(`document.querySelector('#login-form fieldset')?.disabled === false`, 'sign-in form');
+  await fill('login-form', { email: 'rohis@labbaik.test', password: 'uji-coba-123' });
+  await until(`document.querySelectorAll('#question-rows button').length === 3`, 'questions');
+  assert.deepEqual(await seen('.side a'), ['Konsultasi', 'FAQ']);
+  assert.deepEqual(await seen('.key'), []);
+  assert.deepEqual(await seen('section h1'), ['Konsultasi']);
+  await js(`location.hash = 'materi'`);
+  assert.deepEqual(await seen('section h1'), ['Konsultasi']);
+  await js(`location.hash = 'konsultasi'`);
+});
+
+test('the oldest waiting question is first, and the filters work', async () => {
+  assert.deepEqual(await rows(), ['Pertanyaan lama', xss, 'Sudah dijawab?']);
+  await choose('filter-status', 'answered');
+  assert.deepEqual(await rows(), ['Sudah dijawab?']);
+  await choose('filter-status', '');
+  await choose('filter-category', 'Fikih dan Tata Cara Ibadah');
+  assert.deepEqual(await rows(), ['Pertanyaan lama']);
+  await choose('filter-category', '');
+});
+
+test('markup in a question shows as text', async () => {
+  assert.equal(await js(`document.querySelectorAll('#question-rows img').length`), 0);
+  assert.equal(await js('window.pwned ?? 0'), 0);
+});
+
+test('opening marks a waiting question, and leaves an answered one alone', async () => {
+  const before = await question('dijawab');
+  await openQuestion('Sudah dijawab?');
+  await sleep(1000);
+  assert.deepEqual(await question('dijawab'), before);
+
+  await openQuestion('Pertanyaan lama');
+  await eventually(async () => (await question('lama')).status === 'consulting', 'consulting');
+  assert.ok((await question('lama')).updatedAt.toMillis() > Date.parse('2026-12-21'));
+  assert.equal((await question('baru')).status, 'waiting');
+});
+
+test('a half-typed reply survives new data and belongs to its own question', async () => {
+  await js(`document.getElementById('reply-form').elements.text.value = 'Setengah jadi'`);
+  // The student writes again: back to waiting, and seen again at once.
+  await stored((db) => updateDoc(doc(db, 'consultations', 'lama'), { status: 'waiting', updatedAt: serverTimestamp() }));
+  await sleep(500);
+  await eventually(async () => (await question('lama')).status === 'consulting', 'consulting again');
+  assert.equal(await js(typed), 'Setengah jadi');
+  await openQuestion(xss);
+  assert.equal(await js(typed), '');
+  await openQuestion('Pertanyaan lama');
+  assert.equal(await js(typed), 'Setengah jadi');
+});
+
+test('sending asks first; cancel sends nothing, OK answers', async () => {
+  await js(`window.asked = []; window.answer = false; window.confirm = (m) => { window.asked.push(m); return window.answer; }`);
+  await fill('reply-form', { text: '  Boleh.  ', reference: ' QS 2:185 ' });
+  await sleep(1000);
+  assert.deepEqual(await js('window.asked'), ['Sudah dikonsultasikan dengan guru PAI?']);
+  assert.deepEqual(await messages('lama'), []);
+  assert.equal(await js(typed), '  Boleh.  ');
+
+  // Pressed twice, one message.
+  await js(`window.answer = true; const f = document.getElementById('reply-form'); f.requestSubmit(); f.requestSubmit();`);
+  await until(`${status} === 'Balasan terkirim.'`, 'sent');
+  const sent = await messages('lama');
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].from, 'staff');
+  assert.equal(sent[0].text, 'Boleh.');
+  assert.equal(sent[0].reference, 'QS 2:185');
+  assert.equal((await question('lama')).status, 'answered');
+  assert.equal(await js(typed), '');
+  await until(`document.getElementById('messages').textContent.includes('Boleh.')`, 'the thread');
+});
+
+test('FAQ can be added, edited and deleted', async () => {
+  await js(`location.hash = 'faq'`);
+  await fill('faq-form', {
+    category: 'Akidah dan Keimanan', question: ' Apa itu iman? ', answer: ' Percaya. ', reference: '', explanation: '',
+  });
+  await eventually(async () => (await faqs()).length === 1, 'add');
+  assert.equal((await faqs())[0].question, 'Apa itu iman?');
+  assert.equal((await faqs())[0].answer, 'Percaya.');
+
+  await until(`document.querySelectorAll('#faq-rows button').length === 2`, 'row');
+  await js(`document.querySelector('#faq-rows button').click()`);
+  await fill('faq-form', { answer: 'Yakin.' });
+  await eventually(async () => (await faqs())[0].answer === 'Yakin.', 'edit');
+  assert.equal((await faqs()).length, 1);
+
+  await until(`!document.querySelector('#faq-form fieldset').disabled`, 'ready');
+  await js(`window.confirm = () => true; document.querySelectorAll('#faq-rows button')[1].click()`);
+  await eventually(async () => (await faqs()).length === 0, 'delete');
+});
+
+test('offline, a reply is refused and the text stays', async () => {
+  const network = (offline) => send('Network.emulateNetworkConditions', {
+    offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+  });
+  await js(`location.hash = 'konsultasi'; window.confirm = () => true`);
+  await network(true);
+  await fill('reply-form', { text: 'Nanti', reference: '' });
+  assert.equal(await js(status), 'Tidak ada internet.');
+  assert.equal(await js(typed), 'Nanti');
+  await network(false);
+  await sleep(1000);
+  // Nothing was queued.
+  assert.equal((await messages('lama')).length, 1);
 });
