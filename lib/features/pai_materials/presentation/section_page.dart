@@ -34,7 +34,12 @@ class SectionPage extends ConsumerWidget {
     // Taken now: the page may be gone when the download finishes.
     final cloud = ref.read(accountCloudProvider);
     final openPdf = ref.read(pdfOpenerProvider);
-    if (!_downloading.add(material.fileId)) return;
+    if (!_downloading.add(material.fileId)) {
+      // The first message has gone by now on a slow connection.
+      messenger.hideCurrentSnackBar();
+      say('Masih mengunduh...');
+      return;
+    }
     say('Mengunduh PDF...');
     var opened = false;
     try {

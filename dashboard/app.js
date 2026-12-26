@@ -89,6 +89,17 @@ function materials(db, user) {
   let items = [];
   let lockTimer;
   let busy = false;
+  let stall;
+
+  // Offline behind a working Wi-Fi, a write waits for ever. Say so, but keep
+  // the form locked: the save may still finish. Every step starts over.
+  const watchSave = () => {
+    clearTimeout(stall);
+    stall = setTimeout(
+      () => say('Belum ada jawaban dari server. Periksa internet. Jika tetap begini, muat ulang halaman.'),
+      60000,
+    );
+  };
 
   const setUnlocked = (value) => {
     unlocked = value;
@@ -121,6 +132,7 @@ function materials(db, user) {
         say(`Mengunggah PDF ${n + 1}/${fileParts}...`);
         const data = Bytes.fromUint8Array(bytes.subarray(n * pieceSize, (n + 1) * pieceSize));
         await setDoc(pieces(fileId, n), { data });
+        watchSave();
       }
     } catch (error) {
       await removePieces({ fileId, fileParts }).catch(() => {});
@@ -159,8 +171,10 @@ function materials(db, user) {
     busy = true;
     setUnlocked(unlocked);
     try {
+      watchSave();
       await saveMaterial(editing);
     } finally {
+      clearTimeout(stall);
       busy = false;
       setUnlocked(unlocked);
     }

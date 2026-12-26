@@ -145,6 +145,8 @@ void main() {
     await tester.tap(find.text('Berkas'));
     await tester.pump();
     await tester.tap(find.text('Berkas'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.text('Masih mengunduh...'), findsOneWidget);
     gate.complete();
     await tester.pumpAndSettle();
     expect(pdfs, hasLength(1));
