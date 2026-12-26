@@ -1,7 +1,7 @@
 // The Konsultasi and FAQ panels, for Rohis members and admins. firestore.rules
 // decides what they may do.
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, runTransaction, serverTimestamp, updateDoc,
+  addDoc, collection, deleteDoc, doc, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 // Text is always added as text, never as HTML.
@@ -95,13 +95,20 @@ function questions(db, user) {
   let openId = null;
   let stop = () => {};
   let refused = null;
+  // The asker's message ids in the open thread: null until loaded. firstLoad
+  // resolves with the first ones.
+  let askerIds = null;
+  let firstLoad = null;
+  let loaded = () => {};
+  const fromAsker = (snapshot) => snapshot.docs.filter((d) => d.data().from === 'user').map((d) => d.id);
 
   const current = () => items.find((item) => item.id === openId);
 
   // Seen by staff: a waiting question on screen becomes consulting.
   async function markSeen() {
     const item = current();
-    if (document.visibilityState !== 'visible') return;
+    // Not while the tab is hidden or another panel is shown.
+    if (document.visibilityState !== 'visible' || !$('thread').checkVisibility()) return;
     if (item?.status !== 'waiting' || item.id === refused || !navigator.onLine) return;
     try {
       await updateDoc(doc(list, item.id), { status: 'consulting', updatedAt: serverTimestamp() });
@@ -160,15 +167,26 @@ function questions(db, user) {
     stop();
     openId = id;
     refused = null;
+    // Let a send still waiting on the last thread end.
+    loaded([]);
+    askerIds = null;
+    let failLoad;
+    firstLoad = new Promise((done, fail) => { loaded = done; failLoad = fail; });
+    firstLoad.catch(() => {});
     [form.elements.text.value, form.elements.reference.value] = drafts.get(id) ?? ['', ''];
     renderMessages([]);
     renderList();
     renderThread();
     stop = onSnapshot(collection(list, id, 'messages'), (snapshot) => {
+      askerIds = fromAsker(snapshot);
+      loaded(askerIds);
       renderMessages(snapshot.docs
         .map((d) => d.data({ serverTimestamps: 'estimate' }))
         .sort((a, b) => millis(a.createdAt) - millis(b.createdAt)));
-    }, () => say('Percakapan tidak bisa dimuat.'));
+    }, (error) => {
+      failLoad(error);
+      say('Percakapan tidak bisa dimuat.');
+    });
     markSeen();
     $('thread').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
@@ -190,9 +208,17 @@ function questions(db, user) {
     const reference = form.elements.reference.value.trim();
     if (!id || form.querySelector('fieldset').disabled) return;
     if (!text) return say('Tulis balasannya dulu.');
+    // The asker's messages on screen at the click, or the first to load.
+    const known = askerIds ?? firstLoad;
     save(form, async () => {
+      const before = new Set(await known);
       // What is on screen now. confirm() holds back new data, so read it first.
       const seen = await serverTime(id);
+      // A follow-up during that wait hides behind our own "seen" time.
+      const latest = fromAsker(await getDocsFromServer(collection(list, id, 'messages')));
+      // Never ask over another question.
+      if (openId !== id) return '';
+      if (latest.some((mid) => !before.has(mid))) return 'Ada pesan baru, baca dulu.';
       if (!confirm('Sudah dikonsultasikan dengan guru PAI?')) return '';
       // A follow-up nobody has read must not end up marked answered.
       const sent = await runTransaction(db, async (transaction) => {
@@ -219,6 +245,7 @@ function questions(db, user) {
   $('filter-category').addEventListener('change', renderList);
   addEventListener('online', markSeen);
   document.addEventListener('visibilitychange', markSeen);
+  addEventListener('hashchange', markSeen);
 
   const order = Object.keys(statuses);
   onSnapshot(list, (snapshot) => {

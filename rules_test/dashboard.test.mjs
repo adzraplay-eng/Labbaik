@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, doc, getDoc, getDocs, serverTimestamp, Timestamp, updateDoc,
+  collection, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 
 await import('./seed.mjs');
@@ -361,4 +361,78 @@ test('a follow-up that lands during a send is not marked answered', async () => 
   await until(`${status} === 'Balasan terkirim.'`, 'sent');
   assert.equal((await messages('lama')).length, 2);
   assert.equal((await question('lama')).status, 'answered');
+});
+
+const latency = (ms) => send('Network.emulateNetworkConditions', {
+  offline: false, latency: ms, downloadThroughput: -1, uploadThroughput: -1,
+});
+const newQuestion = async (qid) => {
+  await stored((db) => setDoc(doc(db, 'consultations', qid), {
+    uid: 'siswa-uji', category: 'Lainnya', question: qid, status: 'waiting',
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  }));
+  await until(`[...document.querySelectorAll('#question-rows button')]
+    .some((b) => b.textContent === '${qid}')`, qid);
+};
+const hide = () => js(`Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })`);
+const unhide = `delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange'));`;
+const submit = (text) => `{ const f = document.getElementById('reply-form');
+  f.elements.text.value = '${text}'; f.requestSubmit(); }`;
+const outcome = () => until(`!document.querySelector('#reply-form fieldset').disabled`, 'the send to end');
+
+test('a follow-up that lands while "seen" is being saved is not marked answered', async () => {
+  await newQuestion('susulan');
+  // Hidden, so the thread loads without being marked yet.
+  await hide();
+  await openQuestion('susulan');
+  await sleep(1000);
+  await js(`window.asked = []; window.confirm = (m) => { window.asked.push(m); return true; };
+    document.getElementById('status').textContent = ''`);
+  await latency(3000);
+  try {
+    await js(`${unhide} ${submit('Terlalu cepat')}`);
+    await stored((db) => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'consultations/susulan/messages/lagi'), {
+        from: 'user', author: 'siswa-uji', text: 'Tambahan', createdAt: serverTimestamp(),
+      });
+      batch.update(doc(db, 'consultations/susulan'), { status: 'waiting', updatedAt: serverTimestamp() });
+      return batch.commit();
+    });
+    await outcome();
+  } finally {
+    await latency(0);
+  }
+  assert.equal(await js(status), 'Ada pesan baru, baca dulu.');
+  assert.deepEqual(await js('window.asked'), []);
+  assert.equal((await messages('susulan')).length, 1);
+  assert.notEqual((await question('susulan')).status, 'answered');
+});
+
+test('no confirm appears over another question', async () => {
+  await newQuestion('pindah');
+  await js(`window.asked = []`);
+  await latency(3000);
+  try {
+    await openQuestion('pindah');
+    await js(submit('Jangan'));
+    await openQuestion('susulan');
+    await outcome();
+  } finally {
+    await latency(0);
+  }
+  assert.deepEqual(await js('window.asked'), []);
+  assert.deepEqual(await messages('pindah'), []);
+});
+
+test('a thread on a panel that is not shown is not marked seen', async () => {
+  await newQuestion('tersembunyi');
+  await hide();
+  await openQuestion('tersembunyi');
+  await js(`location.hash = 'faq'`);
+  await js(unhide);
+  await sleep(1000);
+  assert.equal((await question('tersembunyi')).status, 'waiting');
+  await js(`location.hash = 'konsultasi'`);
+  await eventually(async () => (await question('tersembunyi')).status === 'consulting', 'seen once shown');
 });
