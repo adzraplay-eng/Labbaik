@@ -195,6 +195,12 @@ class FakeAccountCloud implements AccountCloud {
         };
       });
 
+  /// Who reported being in the app, in order.
+  final beats = <String>[];
+
+  @override
+  Future<void> seen(String uid) async => beats.add(uid);
+
   @override
   Future<void> deleteAll(String uid) async {
     await _transaction(() {

@@ -52,6 +52,10 @@ abstract interface class AccountCloud {
   /// without the server.
   Future<void> reply(String uid, String consultationId, String text);
 
+  /// Notes that [uid] has the app open now, for the dashboard's user counts:
+  /// the time, and the last five dates the app was used.
+  Future<void> seen(String uid);
+
   /// Removes everything stored for [uid]. Needs the server.
   Future<void> deleteAll(String uid);
 }

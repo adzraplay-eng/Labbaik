@@ -163,6 +163,22 @@ class FirestoreAccountCloud implements AccountCloud {
     });
   }
 
+  DocumentReference<Map<String, dynamic>> _presence(String uid) =>
+      _db.collection(BackendCollections.presence).doc(uid);
+
+  @override
+  Future<void> seen(String uid) async {
+    final doc = _presence(uid);
+    final old = (await doc.get()).data()?['days'];
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final days = {...?(old as List?)?.whereType<String>(), today}.toList()
+      ..sort();
+    await doc.set({
+      'lastSeen': FieldValue.serverTimestamp(),
+      'days': days.length > 5 ? days.sublist(days.length - 5) : days,
+    });
+  }
+
   @override
   Future<void> deleteAll(String uid) async {
     const server = GetOptions(source: Source.server);
@@ -182,7 +198,11 @@ class FirestoreAccountCloud implements AccountCloud {
       ]);
     }
     final days = await _journal(uid).get(server);
-    await _delete([for (final doc in days.docs) doc.reference, _user(uid)]);
+    await _delete([
+      for (final doc in days.docs) doc.reference,
+      _user(uid),
+      _presence(uid),
+    ]);
   }
 
   /// Deletes [docs] in order. Transactions, not batches: a transaction fails

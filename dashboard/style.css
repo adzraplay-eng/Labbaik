@@ -1,8 +1,11 @@
 /* Flux UI look (fluxui.dev): a zinc sidebar, white page, thin borders, soft
    corners. The accent is the app's green (lib/core/theme/app_colors.dart). */
 :root {
-  --accent: #0b7a62;
-  --accent-dark: #0a4a3c;
+  --accent: #067a46;
+  --accent-dark: #05502f;
+  --green: #12b76a;
+  --gold: #d4a017;
+  --yellow: #facc15;
   --zinc-50: #fafafa;
   --zinc-100: #f4f4f5;
   --line: #e4e4e7;
@@ -266,4 +269,52 @@ body.login { display: grid; place-items: center; padding: 24px 16px; background:
   .card { padding: 16px; }
   #messages li { margin-right: 16px; }
   #messages li.staff { margin-left: 16px; }
+}
+
+/* Colour: a green sidebar, gold and yellow accents. */
+.side { background: linear-gradient(170deg, #05603a, #067a46 60%, #079455); border-right: 3px solid var(--gold); }
+.brand, .side .brand small { color: #fff; }
+.brand small { opacity: .85; }
+.side a, .side button.plain { color: #ecfdf3; }
+.side a:hover, .side button.plain:hover:not(:disabled) { color: #fff; background: rgb(255 255 255 / .14); }
+.side a:focus-visible, .side button:focus-visible { outline-color: var(--yellow); }
+.banner { border-bottom: 0; }
+.banner h1::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--green), var(--gold), var(--yellow));
+}
+.card { border-top: 3px solid var(--green); }
+.key { background: #fefce8; border-color: #fde68a; border-top-color: var(--yellow); }
+.stats .card:nth-child(2) { border-top-color: var(--gold); }
+.stats .card:nth-child(3) { border-top-color: var(--yellow); }
+.number { color: var(--accent); }
+thead th { background: #ecfdf3; }
+th:first-child, td:first-child { padding-left: 12px; }
+.notice { background: #ecfdf3; border-color: #abefc6; }
+
+/* Usage pies, each with its own legend and counts. */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.charts .card { margin: 0; }
+.charts h2 { margin-bottom: 0; }
+.pie { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 16px; min-height: 160px; }
+.pie svg { width: 160px; height: 160px; }
+.pie path, .pie circle { stroke: #fff; stroke-width: 2; }
+.pie circle { stroke: none; }
+.pie ul { list-style: none; }
+.pie li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.pie li i { width: 12px; height: 12px; border-radius: 3px; }
+
+/* Swift transitions. */
+section:target, main:not(:has(section:target)) #materi { animation: enter .22s cubic-bezier(.2, .8, .2, 1); }
+.side a, button, input, select, textarea, tbody tr { transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+button:active:not(:disabled) { transform: scale(.97); }
+tbody tr:hover { background-color: #fefce8; }
+@keyframes enter { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { animation: none !important; transition: none !important; }
 }

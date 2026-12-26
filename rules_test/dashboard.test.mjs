@@ -163,6 +163,18 @@ test('an admin sees no Konsultasi or FAQ', async () => {
   await js(`location.hash = ''`);
 });
 
+test('user counts and pies come from what the app reported', async () => {
+  await js(`location.hash = 'pengguna'`);
+  await until(`document.getElementById('count-total').textContent === '3'`, 'counts');
+  assert.equal(await js(`document.getElementById('count-online').textContent`), '1');
+  assert.equal(await js(`document.getElementById('count-offline').textContent`), '2');
+  assert.deepEqual(await seen('#pie-now li'), ['Online: 1', 'Offline: 2']);
+  const days = await seen('#pie-days li');
+  assert.equal(days.length, 5);
+  assert.deepEqual(days.map((d) => d.split(': ')[1]), ['0', '0', '1', '1', '2']);
+  await js(`location.hash = ''`);
+});
+
 test('an account with no role sees only the refusal', async () => {
   await signInAs('siswa@labbaik.test');
   await until(`${status}.includes('tidak punya akses')`, 'refusal');

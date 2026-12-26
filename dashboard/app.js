@@ -9,6 +9,7 @@ import {
   onSnapshot, serverTimestamp, setDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 import { consultation, element } from './consultation.js';
+import { users } from './users.js';
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
@@ -86,6 +87,7 @@ function dashboard(auth, db) {
     say('Masukkan kunci admin untuk mengubah data.');
     if (consultant) consultation(db, user);
     materials(db, user);
+    users(db);
   });
 }
 

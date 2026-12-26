@@ -491,3 +491,23 @@ test('bad FAQ entries are refused', async () => {
   ];
   for (const data of bad) await assertFails(setDoc(doc(sari(), 'faq/a'), data));
 });
+
+test('users report only their own presence, and only admins list it', async () => {
+  await seedAdmin();
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), 'roles/sari'), { roles: ['consultant'] });
+  });
+  const beat = (change = {}) => ({ lastSeen: serverTimestamp(), days: ['2026-12-26'], ...change });
+  const mineAt = (db, id = 'budi') => doc(db, 'presence', id);
+  await assertSucceeds(setDoc(mineAt(budi()), beat()));
+  await assertSucceeds(getDoc(mineAt(budi())));
+  await assertSucceeds(getDocs(collection(sari(), 'presence')));
+  await assertFails(getDocs(collection(budi(), 'presence')));
+  await assertFails(getDoc(mineAt(guest())));
+  await assertFails(setDoc(mineAt(budi(), 'other'), beat()));
+  await assertFails(setDoc(mineAt(budi()), beat({ lastSeen: new Date(2000, 0, 1) })));
+  await assertFails(setDoc(mineAt(budi()), beat({ days: [] })));
+  await assertFails(setDoc(mineAt(budi()), beat({ days: ['a', 'b', 'c', 'd', 'e', 'f'] })));
+  await assertFails(setDoc(mineAt(budi()), beat({ email: 'b@x.id' })));
+  await assertSucceeds(deleteDoc(mineAt(budi())));
+});

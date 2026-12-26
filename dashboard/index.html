@@ -32,9 +32,13 @@
     <section id="pengguna">
       <header class="banner"><h1>Pengguna</h1><p>Berapa yang sedang memakai aplikasi.</p></header>
       <div class="stats">
-        <div class="card stat"><h2>Sedang online</h2><p class="number">&ndash;</p><p class="hint">Membuka aplikasi dalam 5 menit terakhir.</p></div>
-        <div class="card stat"><h2>Offline</h2><p class="number">&ndash;</p><p class="hint">Terdaftar, tetapi sedang tidak membuka aplikasi.</p></div>
-        <div class="card stat"><h2>Total pengguna</h2><p class="number">&ndash;</p><p class="hint">Semua akun yang pernah masuk.</p></div>
+        <div class="card stat"><h2>Sedang online</h2><p class="number" id="count-online">&ndash;</p><p class="hint">Membuka aplikasi dalam 5 menit terakhir.</p></div>
+        <div class="card stat"><h2>Offline</h2><p class="number" id="count-offline">&ndash;</p><p class="hint">Pernah masuk, tetapi sedang tidak membuka aplikasi.</p></div>
+        <div class="card stat"><h2>Total pengguna</h2><p class="number" id="count-total">&ndash;</p><p class="hint">Sejak penghitungan ini aktif.</p></div>
+      </div>
+      <div class="charts">
+        <div class="card"><h2>Sekarang</h2><p class="hint">Langsung: online dan offline.</p><div class="pie" id="pie-now">Memuat&hellip;</div></div>
+        <div class="card"><h2>5 hari terakhir</h2><p class="hint">Pengguna yang membuka aplikasi tiap hari.</p><div class="pie" id="pie-days">Memuat&hellip;</div></div>
       </div>
       <p class="hint">Hanya pengguna yang sudah masuk yang dihitung; tamu tidak terlihat.</p>
     </section>

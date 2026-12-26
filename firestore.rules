@@ -252,6 +252,20 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
+    // When each signed-in user last had the app open, for the dashboard's
+    // counts. Only the user writes their own; admins read.
+    match /presence/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['lastSeen', 'days'])
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.days is list
+        && request.resource.data.days.size() >= 1
+        && request.resource.data.days.size() <= 5;
+      allow delete: if isOwner(uid);
+    }
+
     // Roles are set by hand in the Firebase console, never from an app.
     match /roles/{uid} {
       allow get: if isOwner(uid);

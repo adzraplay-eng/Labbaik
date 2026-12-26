@@ -24,6 +24,14 @@ await env.withSecurityRulesDisabled(async (c) => {
   await setDoc(doc(c.firestore(), 'roles', localId), { roles: ['admin'] });
   await setDoc(doc(c.firestore(), 'secrets/admin'), { key: 'kunci-uji-coba-123' });
   await setDoc(doc(c.firestore(), 'roles', consultant), { roles: ['consultant'] });
+  // Three people: one here now, one an hour ago, one two days ago.
+  const day = (ago) => new Date(Date.now() - ago * 86400000).toLocaleDateString('en-CA');
+  const used = (id, minutes, days) => setDoc(doc(c.firestore(), 'presence', id), {
+    lastSeen: Timestamp.fromMillis(Date.now() - minutes * 60000), days,
+  });
+  await used('satu', 0, [day(1), day(0)]);
+  await used('dua', 60, [day(0)]);
+  await used('tiga', 2 * 1440, [day(2)]);
   // updatedAt runs against createdAt, so a wrong sort shows.
   const ask = (id, category, question, status, created, updated, name) => setDoc(
     doc(c.firestore(), 'consultations', id), {

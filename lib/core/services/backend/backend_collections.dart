@@ -7,6 +7,7 @@
 abstract final class BackendCollections {
   static const String users = 'users';
   static const String roles = 'roles';
+  static const String presence = 'presence';
   static const String donations = 'donations';
   static const String donationPrograms = 'donation_programs';
   static const String donationVerifications = 'donation_verifications';

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/backend/presence_beat.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_providers.dart';
 import 'features/daily_prayers/application/saved_doa_provider.dart';
@@ -33,8 +34,9 @@ class LabbaikApp extends ConsumerWidget {
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(appRouterProvider),
       // The gender question comes first; the location screen waits below it.
-      builder: (context, child) =>
-          GenderGate(child: LocationIntroGate(child: child!)),
+      builder: (context, child) => PresenceBeat(
+        child: GenderGate(child: LocationIntroGate(child: child!)),
+      ),
     );
   }
 }
