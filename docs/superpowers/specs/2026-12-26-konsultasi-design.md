@@ -122,3 +122,33 @@ Publishing rules and dashboard needs the owner's OK.
 ## Left to the builder
 
 Widget layout, file names, query sorting.
+
+## Owner's requirements (2026-12-26, from their notes)
+
+These override anything above that disagrees.
+
+**Form description, verbatim:** "Silakan sampaikan pertanyaanmu seputar ajaran
+Islam. Pertanyaan akan ditinjau oleh anggota Rohis dan dikonsultasikan
+terlebih dahulu kepada guru PAI sebelum dijawab. Riwayat konsultasi bersifat
+pribadi dan hanya dapat dilihat oleh pengguna yang bersangkutan."
+
+**Form fields, in order**
+1. Nama, optional; empty means anonymous. Stored on the question, shown to
+   Rohis as the name or "Anonim". This replaces "no name is stored"; email is
+   still never stored.
+2. Kategori: `Akidah dan keimanan`, `Fikih dan ibadah`, `Akhlak dan adab`,
+   `Muamalah dan hubungan sosial`, `Permasalahan sehari-hari`,
+   `Keluarga dan hubungan antarmanusia`, `Lainnya`.
+3. Pertanyaan, with the hint "Jelaskan pertanyaan atau permasalahan yang ingin
+   dikonsultasikan secara lengkap."
+4. Persetujuan, required checkbox: "Saya memahami bahwa pertanyaan akan
+   diproses oleh anggota Rohis dan dikonsultasikan kepada guru PAI."
+
+(Their list numbers these 1, 2, 4, 5; there is no item 3.)
+
+**Riwayat Konsultasi** shows: question, date sent, category, status (Menunggu
+Diproses, Sedang Diproses, Sudah Dijawab), answer, reference or dalil.
+
+**Pertanyaan Umum** (the FAQ): common questions already answered and approved
+by the PAI teacher, with no user identity. Category, question list, answer,
+dalil or reference, search box.

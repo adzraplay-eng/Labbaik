@@ -145,3 +145,25 @@ faqProvider             // StreamProvider<List<FaqEntry>>
 - [ ] **Step 1:** Ask the owner to approve publishing `firestore.rules` and the dashboard; publish only after a yes.
 - [ ] **Step 2:** Owner registers a Rohis account and adds `roles/{uid}` = `{roles: ['consultant']}` in the Firebase console.
 - [ ] **Step 3:** Student asks on the emulator, Rohis answers in the dashboard, student replies. Expected: each side sees the message and the right status.
+
+### Task 6: Owner's requirements (runs after Task 4, before Task 5)
+
+**Spec:** section "Owner's requirements" in the design doc; it overrides the
+Global Constraints on categories, the privacy note and "no name".
+
+**Files:** `firestore.rules`, `rules_test/`, `lib/features/consultation/`,
+`app_features.dart`, `dashboard/`, `test/consultation*_test.dart`
+
+**Produces:** `consultations/{id}.name` (optional string, 1 to 60, absent when
+anonymous); `ask(uid, category, question, {String? name})`.
+
+- [ ] Rules: the seven new categories (questions and FAQ), optional `name`.
+- [ ] Form: verbatim description, name, category, question with hint, required
+  consent checkbox (send is refused without it). The old privacy note goes.
+- [ ] History and thread: show category, date sent, status, answer, reference.
+- [ ] FAQ: titled "Pertanyaan Umum", search box over question and answer,
+  grouped by category, empty-result state.
+- [ ] Dashboard: show name or "Anonim"; new categories; saving a FAQ entry asks
+  "Sudah disetujui guru PAI?".
+- [ ] Tests first; `flutter test`, `flutter analyze`, `npm test`,
+  `npm run test:dashboard` all pass. Commit.
