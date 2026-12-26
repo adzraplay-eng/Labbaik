@@ -6,7 +6,8 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  Bytes, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc,
+  Bytes, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp,
+  setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 let env;
@@ -246,4 +247,239 @@ test('PDF pieces need both locks and stay within limits', async () => {
   await assertFails(setDoc(item, pdf({ fileName: '' })));
   await assertFails(setDoc(item, material({ link: '' })));
   await assertFails(setDoc(item, pdf({ link: 'https://x.id' })));
+});
+
+// ---- Konsultasi Islami and FAQ ----
+
+const question = (change = {}) => ({
+  uid: 'ana',
+  category: 'Akidah dan keimanan',
+  question: 'Bagaimana menjaga iman?',
+  status: 'waiting',
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...change,
+});
+const message = (change = {}) => ({
+  from: 'user',
+  author: 'ana',
+  text: 'Terima kasih',
+  createdAt: serverTimestamp(),
+  ...change,
+});
+const reply = (change = {}) =>
+  message({ from: 'staff', author: 'sari', ...change });
+const faq = (change = {}) => ({
+  category: 'Fikih dan ibadah',
+  question: 'Kapan boleh tayamum?',
+  answer: 'Saat tidak ada air.',
+  reference: '',
+  explanation: '',
+  updatedAt: serverTimestamp(),
+  updatedBy: 'sari',
+  ...change,
+});
+
+// sari is a consultant, ana asks, budi is someone else.
+const sari = () => env.authenticatedContext('sari').firestore();
+const thread = (db, id = 'q1') => doc(db, 'consultations', id);
+const msg = (db, id = 'm1') => doc(db, 'consultations/q1/messages', id);
+const msgs = (db) => collection(db, 'consultations/q1/messages');
+const mine = (db, uid = 'ana') =>
+  query(collection(db, 'consultations'), where('uid', '==', uid));
+
+async function seedThread() {
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, 'roles/sari'), { roles: ['consultant'] });
+    await setDoc(thread(db), question());
+    await setDoc(msg(db), message());
+    await setDoc(msg(db, 's1'), reply());
+  });
+}
+
+test('the owner creates, reads, lists and deletes their question', async () => {
+  await assertSucceeds(setDoc(thread(ana()), question()));
+  await assertSucceeds(getDoc(thread(ana())));
+  await assertSucceeds(getDocs(mine(ana())));
+  await assertSucceeds(deleteDoc(thread(ana())));
+});
+
+test('nobody else touches a question or its messages', async () => {
+  await seedThread();
+  for (const db of [budi(), guest()]) {
+    await assertFails(getDoc(thread(db)));
+    await assertFails(getDocs(mine(db)));
+    await assertFails(getDoc(msg(db)));
+    await assertFails(getDocs(msgs(db)));
+    await assertFails(setDoc(msg(db, 'x'), message({ author: 'budi' })));
+    await assertFails(updateDoc(thread(db), { status: 'waiting', updatedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(msg(db)));
+    await assertFails(deleteDoc(thread(db)));
+  }
+  await assertFails(setDoc(thread(guest(), 'q2'), question()));
+});
+
+test('only staff list every question', async () => {
+  await seedThread();
+  await assertFails(getDocs(collection(ana(), 'consultations')));
+  await assertSucceeds(getDocs(collection(sari(), 'consultations')));
+  await assertSucceeds(getDoc(thread(sari())));
+  await assertSucceeds(getDocs(msgs(sari())));
+});
+
+test('bad questions are refused', async () => {
+  const bad = [
+    question({ status: 'answered' }),
+    question({ uid: 'budi' }),
+    question({ category: 'Lain' }),
+    question({ question: '' }),
+    question({ question: 'x'.repeat(2001) }),
+    question({ question: 5 }),
+    question({ category: 'Akidah dan Keimanan' }),
+    question({ name: '' }),
+    question({ name: 'x'.repeat(61) }),
+    question({ name: 5 }),
+    question({ name: null }),
+    question({ email: 'ana@x.id' }),
+    question({ createdAt: new Date(2000, 0, 1) }),
+    question({ updatedAt: new Date(2000, 0, 1) }),
+  ];
+  for (const data of bad) await assertFails(setDoc(thread(ana()), data));
+  await assertSucceeds(setDoc(thread(ana()), question({ question: 'x'.repeat(2000) })));
+});
+
+test('the seven categories and an optional name are accepted', async () => {
+  const categories = ['Akidah dan keimanan', 'Fikih dan ibadah', 'Akhlak dan adab',
+    'Muamalah dan hubungan sosial', 'Permasalahan sehari-hari',
+    'Keluarga dan hubungan antarmanusia', 'Lainnya'];
+  await seedThread();
+  for (const [i, category] of categories.entries()) {
+    await assertSucceeds(setDoc(thread(ana(), `c${i}`), question({ category })));
+    await assertSucceeds(setDoc(doc(sari(), `faq/c${i}`), faq({ category })));
+  }
+  await assertSucceeds(setDoc(thread(ana(), 'named'), question({ name: 'x'.repeat(60) })));
+  // Nobody adds or changes a name afterwards.
+  for (const db of [ana(), sari()]) {
+    await assertFails(updateDoc(thread(db), { name: 'Lain', status: 'waiting', updatedAt: serverTimestamp() }));
+  }
+});
+
+test('the owner adds user messages only', async () => {
+  await seedThread();
+  await assertSucceeds(setDoc(msg(ana(), 'ok'), message({ text: 'x'.repeat(4000) })));
+  await assertSucceeds(getDocs(msgs(ana())));
+  const bad = [
+    message({ from: 'staff' }),
+    message({ author: 'sari' }),
+    message({ reference: 'QS 2:1' }),
+    message({ text: '' }),
+    message({ text: 'x'.repeat(4001) }),
+    message({ name: 'Ana' }),
+    message({ createdAt: new Date(2000, 0, 1) }),
+  ];
+  for (const data of bad) await assertFails(setDoc(msg(ana(), 'bad'), data));
+});
+
+test('the owner only sets a question back to waiting', async () => {
+  await seedThread();
+  const change = (data) =>
+    updateDoc(thread(ana()), { updatedAt: serverTimestamp(), ...data });
+  await assertSucceeds(change({ status: 'waiting' }));
+  await assertFails(change({ status: 'answered' }));
+  await assertFails(change({ status: 'consulting' }));
+  await assertFails(change({ question: 'Lain' }));
+  await assertFails(updateDoc(thread(ana()), { status: 'waiting' }));
+});
+
+test('a consultant replies and changes the status', async () => {
+  await seedThread();
+  await assertSucceeds(setDoc(msg(sari(), 's2'), reply()));
+  await assertSucceeds(setDoc(msg(sari(), 's3'), reply({ reference: 'x'.repeat(500) })));
+  const change = (data) =>
+    updateDoc(thread(sari()), { updatedAt: serverTimestamp(), ...data });
+  await assertSucceeds(change({ status: 'consulting' }));
+  await assertSucceeds(change({ status: 'answered' }));
+  // An answered question is not merely "seen" again.
+  await assertFails(change({ status: 'consulting' }));
+  await assertFails(change({ status: 'closed' }));
+  await assertFails(change({ question: 'Lain' }));
+  await assertFails(change({ uid: 'sari' }));
+  await assertFails(updateDoc(thread(sari()), { status: 'waiting' }));
+  await assertFails(setDoc(msg(sari(), 'bad'), reply({ author: 'ana' })));
+  await assertFails(setDoc(msg(sari(), 'bad'), reply({ from: 'user' })));
+  await assertFails(setDoc(msg(sari(), 'bad'), reply({ reference: 'x'.repeat(501) })));
+  // No reply lands under a question that is gone.
+  await assertFails(setDoc(doc(sari(), 'consultations/gone/messages/a'), reply()));
+  await assertFails(deleteDoc(thread(sari())));
+  await assertFails(deleteDoc(msg(sari(), 's1')));
+});
+
+test('an admin is staff without the key', async () => {
+  await seedThread();
+  await seedAdmin();
+  await assertSucceeds(getDocs(collection(ana(), 'consultations')));
+  await assertSucceeds(setDoc(doc(ana(), 'faq/a'), faq({ updatedBy: 'ana' })));
+});
+
+test('nobody edits a message', async () => {
+  await seedThread();
+  for (const db of [ana(), sari()]) {
+    await assertFails(updateDoc(msg(db), { text: 'ubah' }));
+    await assertFails(updateDoc(msg(db, 's1'), { text: 'ubah' }));
+  }
+});
+
+test('the owner deletes a whole thread at once, staff replies too', async () => {
+  await seedThread();
+  await assertSucceeds(deleteDoc(msg(ana(), 's1')));
+  // More messages than the 20 lookups a batch is allowed.
+  await env.withSecurityRulesDisabled(async (c) => {
+    for (let i = 0; i < 25; i++) await setDoc(msg(c.firestore(), `n${i}`), reply());
+  });
+  const db = ana();
+  const batch = writeBatch(db);
+  batch.delete(msg(db));
+  for (let i = 0; i < 25; i++) batch.delete(msg(db, `n${i}`));
+  batch.delete(thread(db));
+  await assertSucceeds(batch.commit());
+});
+
+test('a consultant cannot write materials', async () => {
+  await seedAdmin({ sessionAge: 0 });
+  await seedThread();
+  await assertFails(unlock(sari(), 'sari'));
+  await assertFails(
+    setDoc(doc(sari(), 'pai_materials/a'), material({ updatedBy: 'sari' })),
+  );
+});
+
+test('everyone reads the FAQ, only staff write it', async () => {
+  await seedThread();
+  const item = (db) => doc(db, 'faq/a');
+  await assertSucceeds(setDoc(item(sari()), faq()));
+  await assertSucceeds(setDoc(item(sari()), faq({ answer: 'Baru' })));
+  await assertSucceeds(getDocs(collection(guest(), 'faq')));
+  await assertFails(getDocs(collection(guest(), 'consultations')));
+  for (const db of [ana(), guest()]) {
+    await assertFails(setDoc(item(db), faq({ updatedBy: 'ana' })));
+    await assertFails(deleteDoc(item(db)));
+  }
+  await assertSucceeds(deleteDoc(item(sari())));
+});
+
+test('bad FAQ entries are refused', async () => {
+  await seedThread();
+  const bad = [
+    faq({ category: 'Lain' }),
+    faq({ question: '' }),
+    faq({ answer: '' }),
+    faq({ answer: 'x'.repeat(4001) }),
+    faq({ reference: 'x'.repeat(501) }),
+    faq({ explanation: 5 }),
+    faq({ updatedBy: 'ana' }),
+    faq({ updatedAt: new Date(2000, 0, 1) }),
+    faq({ extra: 1 }),
+  ];
+  for (const data of bad) await assertFails(setDoc(doc(sari(), 'faq/a'), data));
 });

@@ -85,6 +85,25 @@ void main() {
       expect(authRedirect(uri: Uri.parse('/profil'), signedIn: null), isNull);
     });
 
+    test('protection covers the pages under a protected one', () {
+      for (final path in [
+        '/pengetahuan/konsultasi',
+        '/pengetahuan/konsultasi/abc',
+      ]) {
+        expect(
+          authRedirect(uri: Uri.parse(path), signedIn: false),
+          startsWith('/masuk?dari='),
+        );
+        expect(afterLoginLocation(path), path);
+      }
+      for (final path in [
+        '/pengetahuan/tanya-jawab',
+        '/pengetahuan/konsultasix',
+      ]) {
+        expect(authRedirect(uri: Uri.parse(path), signedIn: false), isNull);
+      }
+    });
+
     test('signed-in users skip login, and odd targets are ignored', () {
       expect(
         authRedirect(uri: Uri.parse('/masuk?dari=/profil'), signedIn: true),
@@ -92,6 +111,9 @@ void main() {
       );
       expect(afterLoginLocation('https://contoh.invalid'), AppRoutes.home);
       expect(afterLoginLocation(null), AppRoutes.home);
+      for (final dots in ['/profil/../sedekah', '/profil/%2e%2e/sedekah']) {
+        expect(afterLoginLocation(dots), AppRoutes.home, reason: dots);
+      }
     });
 
     test('wrong password and unknown email give the same message', () {
@@ -170,6 +192,7 @@ void main() {
 
       await openProfile(tester);
       expect(find.text('Umar Faruq'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Riwayat donasi'), 200);
       expect(find.text('Riwayat donasi'), findsOneWidget);
     });
 
@@ -241,7 +264,8 @@ void main() {
         ..addAccount('Umar', 'umar@contoh.id', 'rahasia123', signedIn: true);
       final cloud = FakeAccountCloud()
         ..offline = offline
-        ..journals['umar@contoh.id'] = {'2026-12-24': {}};
+        ..journals['umar@contoh.id'] = {'2026-12-24': {}}
+        ..threads['1'] = {'uid': 'umar@contoh.id'};
       await pumpApp(tester, auth, cloud: cloud);
       await openProfile(tester);
       await press(tester, find.text('Hapus akun'));
@@ -261,6 +285,7 @@ void main() {
         password: 'rahasia123',
       );
       expect(cloud.journals, isEmpty);
+      expect(cloud.threads, isEmpty);
       expect(auth.currentUser, isNull);
     });
 

@@ -69,6 +69,8 @@ section:target { display: block; }
 main:not(:has(section:target)) #materi { display: block; }
 body:not(:has(section:target)) .side a[href="#materi"],
 body:has(#materi:target) .side a[href="#materi"],
+body:has(#konsultasi:target) .side a[href="#konsultasi"],
+body:has(#faq:target) .side a[href="#faq"],
 body:has(#pengguna:target) .side a[href="#pengguna"],
 body:has(#sedekah:target) .side a[href="#sedekah"],
 body:has(#qris:target) .side a[href="#qris"],
@@ -78,6 +80,15 @@ body:has(#masjid:target) .side a[href="#masjid"] {
   font-weight: 700;
 }
 section { scroll-margin-top: 100vh; }
+
+/* Rohis members get Konsultasi and FAQ only; Konsultasi is their first page. */
+.consultant .admin-only { display: none !important; }
+.consultant main:not(:has(#faq:target)) #konsultasi { display: block; }
+body.consultant:not(:has(#faq:target)) .side a[href="#konsultasi"] {
+  background: var(--paper);
+  color: var(--green);
+  font-weight: 700;
+}
 
 /* Section heading: plain type over a double rule. */
 .banner {
@@ -190,6 +201,25 @@ th { font-size: 15px; font-weight: 700; border-bottom: 2px solid var(--ink); }
 .empty { color: var(--muted); padding: 24px 0; }
 td button { font-size: 15px; }
 td a { word-break: break-word; }
+
+/* A question and its replies. */
+button.question {
+  font-weight: 500;
+  text-align: left;
+  padding-left: 0;
+  max-width: 420px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: block;
+}
+button.question[aria-current] { font-weight: 700; color: var(--green); }
+.asked { font: 500 20px/1.5 var(--serif); margin: 8px 0 20px; }
+.asked, #messages p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#messages { list-style: none; margin-bottom: 24px; }
+#messages li { border-top: 1px solid var(--rule); padding: 14px 0; }
+#messages li.staff { border-left: 3px solid var(--gold); padding-left: 16px; }
+#messages small { color: var(--muted); }
 
 .qris {
   width: 220px;

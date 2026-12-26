@@ -6,6 +6,10 @@ import '../../features/authentication/presentation/auth_providers.dart';
 import '../../features/authentication/presentation/forgot_password_page.dart';
 import '../../features/authentication/presentation/login_page.dart';
 import '../../features/authentication/presentation/register_page.dart';
+import '../../features/consultation/presentation/ask_page.dart';
+import '../../features/consultation/presentation/consultation_page.dart';
+import '../../features/consultation/presentation/faq_page.dart';
+import '../../features/consultation/presentation/thread_page.dart';
 import '../../features/daily_prayers/data/doa_sections.dart';
 import '../../features/daily_prayers/domain/doa.dart';
 import '../../features/daily_prayers/presentation/doa_category_page.dart';
@@ -243,17 +247,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       ),
                     ],
                   ),
-                  ..._featureRoutes(
-                    AppRoutes.knowledge,
-                    knowledgeFeatures
-                        .where(
-                          (f) =>
-                              f.route != AppRoutes.ayatOfTheDay &&
-                              f.route != AppRoutes.hadithOfTheDay &&
-                              f.route != AppRoutes.paiMaterials &&
-                              f.route != AppRoutes.prophetStories,
-                        )
-                        .toList(),
+                  GoRoute(
+                    path: 'konsultasi',
+                    builder: (context, state) => const ConsultationPage(),
+                    routes: [
+                      // Before ':id', which would otherwise take it.
+                      GoRoute(
+                        path: 'tanya',
+                        builder: (context, state) => const AskPage(),
+                      ),
+                      GoRoute(
+                        path: ':id',
+                        builder: (context, state) =>
+                            ThreadPage(id: state.pathParameters['id']!),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'tanya-jawab',
+                    builder: (context, state) => const FaqPage(),
                   ),
                 ],
               ),

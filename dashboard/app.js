@@ -8,6 +8,7 @@ import {
   Bytes, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore,
   onSnapshot, serverTimestamp, setDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+import { consultation, element } from './consultation.js';
 
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const $ = (id) => document.getElementById(id);
@@ -59,7 +60,11 @@ function loginPage(auth) {
 function dashboard(auth, db) {
   $('sign-out').addEventListener('click', () => signOut(auth));
   $('gate-exit').addEventListener('click', () => signOut(auth));
+  let signedIn;
   onAuthStateChanged(auth, async (user) => {
+    // Another tab changed account: drop the previous one's data.
+    if (user && signedIn && signedIn !== user.uid) return location.reload();
+    signedIn = user?.uid ?? signedIn;
     if (!user) {
       document.body.classList.add('gate');
       return location.replace('login.html');
@@ -70,13 +75,16 @@ function dashboard(auth, db) {
     } catch {
       return say('Tidak bisa memeriksa akses. Periksa internet, lalu muat ulang.');
     }
-    if (!roles.includes('admin')) {
+    const admin = roles.includes('admin');
+    if (!admin && !roles.includes('consultant')) {
       $('gate-exit').hidden = false;
       return say(`Akun ${user.email} tidak punya akses. ID akun: ${user.uid}`);
     }
+    document.body.classList.toggle('consultant', !admin);
     document.body.classList.remove('gate');
-    say('Masukkan kunci admin untuk mengubah data.');
-    materials(db, user);
+    say(admin ? 'Masukkan kunci admin untuk mengubah data.' : '');
+    consultation(db, user);
+    if (admin) materials(db, user);
   });
 }
 
@@ -255,12 +263,6 @@ function materials(db, user) {
     }
   }
 
-  // Text is always added as text, never as HTML.
-  const element = (tag, text) => {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
   const button = (label, onClick) => {
     const node = element('button', label);
     node.type = 'button';

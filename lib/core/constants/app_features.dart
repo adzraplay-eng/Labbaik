@@ -130,12 +130,14 @@ const knowledgeFeatures = [
     icon: Icons.forum_outlined,
     route: AppRoutes.consultation,
     tone: AppTone.rose,
+    available: true,
   ),
   FeatureLink(
-    title: 'Tanya Jawab',
+    title: 'Pertanyaan Umum',
     subtitle: 'Pertanyaan yang sering diajukan',
     icon: Icons.help_outline,
     route: AppRoutes.faq,
     tone: AppTone.sand,
+    available: true,
   ),
 ];

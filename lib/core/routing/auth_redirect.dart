@@ -1,8 +1,15 @@
 import 'app_routes.dart';
 
-/// Pages that need an account. Later features (consultation, donation
-/// history) are added here.
-const Set<String> protectedRoutes = {AppRoutes.profile, AppRoutes.journal};
+/// Pages that need an account, with everything under them. Later features
+/// (donation history) are added here.
+const Set<String> protectedRoutes = {
+  AppRoutes.profile,
+  AppRoutes.journal,
+  AppRoutes.consultation,
+};
+
+bool _isProtected(String path) =>
+    protectedRoutes.any((route) => path == route || path.startsWith('$route/'));
 
 /// Pages that only make sense for guests.
 const Set<String> guestOnlyRoutes = {
@@ -18,7 +25,7 @@ String? authRedirect({required Uri uri, required bool? signedIn}) {
   if (signedIn == null) return null;
 
   final path = uri.path;
-  if (!signedIn && protectedRoutes.contains(path)) {
+  if (!signedIn && _isProtected(path)) {
     return Uri(
       path: AppRoutes.login,
       queryParameters: {AppRoutes.fromParameter: path},
@@ -32,5 +39,8 @@ String? authRedirect({required Uri uri, required bool? signedIn}) {
 
 /// Where to go after signing in. Only known private pages are accepted, so a
 /// crafted link cannot send the user somewhere unexpected.
-String afterLoginLocation(String? from) =>
-    protectedRoutes.contains(from) ? from! : AppRoutes.home;
+String afterLoginLocation(String? from) {
+  // Parsed first: "/profil/../sedekah" is not under Profil.
+  final path = Uri.tryParse(from ?? '')?.path;
+  return path != null && _isProtected(path) ? path : AppRoutes.home;
+}

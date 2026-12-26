@@ -12,8 +12,8 @@ abstract final class BackendCollections {
   static const String donationVerifications = 'donation_verifications';
   static const String mosqueAssistance = 'mosque_assistance';
   static const String consultations = 'consultations';
-  static const String consultationAnswers = 'consultation_answers';
-  static const String faq = 'frequently_asked_questions';
+  static const String messages = 'messages';
+  static const String faq = 'faq';
   static const String quranDaily = 'quran_daily';
   static const String hadithDaily = 'hadith_daily';
   static const String prophetStories = 'prophet_stories';

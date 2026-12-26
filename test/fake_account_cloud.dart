@@ -110,10 +110,99 @@ class FakeAccountCloud implements AccountCloud {
   Future<void> removeBookmark(String uid, String field, String id) =>
       _write(() => _list(uid, field).remove(id));
 
+  /// Questions by id, each with its `uid`.
+  final threads = <String, Day>{};
+  final threadMessages = <String, Map<String, Day>>{};
+
+  /// Message streams stay loading, as on a slow connection.
+  bool holdMessages = false;
+
+  /// Holds back sends until it completes.
+  Future<void>? sendGate;
+  final faqEntries = <String, Day>{};
+  var _ids = 0;
+
+  Stream<Map<String, Day>> _live(Map<String, Day> Function() read) {
+    late final StreamController<Map<String, Day>> out;
+    StreamSubscription<void>? sub;
+    out = StreamController<Map<String, Day>>(
+      onListen: () {
+        out.add(read());
+        sub = _changes.stream.listen((_) => out.add(read()));
+      },
+      onCancel: () => sub?.cancel(),
+    );
+    return out.stream;
+  }
+
+  @override
+  Stream<Map<String, Day>> consultations(String uid) => _live(
+    () => {
+      for (final MapEntry(:key, :value) in threads.entries)
+        if (value['uid'] == uid) key: value,
+    },
+  );
+
+  @override
+  Stream<Map<String, Day>> messages(String consultationId) => holdMessages
+      ? StreamController<Map<String, Day>>().stream
+      : _live(() => {...?threadMessages[consultationId]});
+
+  @override
+  Stream<Map<String, Day>> faq() => _live(() => {...faqEntries});
+
+  /// A transaction: throws offline and changes nothing.
+  Future<void> _transaction(void Function() change) async {
+    await sendGate;
+    if (offline) throw Exception('offline');
+    await _write(change);
+  }
+
+  @override
+  Future<void> ask(
+    String uid,
+    String category,
+    String question, {
+    String? name,
+  }) => _transaction(() {
+    final now = DateTime.now();
+    threads['new${_ids++}'] = {
+      'uid': uid,
+      'category': category,
+      'question': question.trim(),
+      if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+      'status': 'waiting',
+      'createdAt': now,
+      'updatedAt': now,
+    };
+  });
+
+  @override
+  Future<void> reply(String uid, String consultationId, String text) =>
+      _transaction(() {
+        final now = DateTime.now();
+        final thread = threads[consultationId]!;
+        threads[consultationId] = {
+          ...thread,
+          'status': 'waiting',
+          'updatedAt': now,
+        };
+        (threadMessages[consultationId] ??= {})['new${_ids++}'] = {
+          'from': 'user',
+          'author': uid,
+          'text': text.trim(),
+          'createdAt': now,
+        };
+      });
+
   @override
   Future<void> deleteAll(String uid) async {
-    if (offline) throw Exception('offline');
-    await _write(() {
+    await _transaction(() {
+      threads.removeWhere((id, thread) {
+        if (thread['uid'] != uid) return false;
+        threadMessages.remove(id);
+        return true;
+      });
       journals.remove(uid);
       lists.remove(uid);
     });

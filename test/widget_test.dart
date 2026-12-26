@@ -88,15 +88,6 @@ void main() {
             )
             .toList(),
         AppStrings.sedekah: [...sedekahPrograms, helpedMosquesFeature],
-        AppStrings.knowledgeShort: knowledgeFeatures
-            .where(
-              (f) =>
-                  f.route != AppRoutes.ayatOfTheDay &&
-                  f.route != AppRoutes.hadithOfTheDay &&
-                  f.route != AppRoutes.paiMaterials &&
-                  f.route != AppRoutes.prophetStories,
-            )
-            .toList(),
       };
       for (final MapEntry(key: tab, value: features) in tabs.entries) {
         await tester.tap(

@@ -148,6 +148,110 @@ service cloud.firestore {
       allow delete: if isUnlocked();
     }
 
+    // ---- Konsultasi Islami and FAQ ----
+
+    // Rohis members, and admins. No key: they cannot edit materials.
+    function isStaff() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid))
+          .data.roles.hasAny(['consultant', 'admin']);
+    }
+
+    function validCategory(category) {
+      return category in ['Akidah dan keimanan', 'Fikih dan ibadah',
+        'Akhlak dan adab', 'Muamalah dan hubungan sosial',
+        'Permasalahan sehari-hari', 'Keluarga dan hubungan antarmanusia',
+        'Lainnya'];
+    }
+
+    function validText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys()
+        .hasOnly(fields);
+    }
+
+    // Never an email. A name only if the asker typed one.
+    match /consultations/{id} {
+      function path() {
+        return /databases/$(database)/documents/consultations/$(id);
+      }
+
+      function ownsThread() {
+        return request.auth != null
+          && get(path()).data.uid == request.auth.uid;
+      }
+
+      // Ownership first: the role lookup costs two reads.
+      allow read: if request.auth != null
+        && (resource.data.uid == request.auth.uid || isStaff());
+      allow create: if isOwner(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'category',
+            'question', 'status', 'createdAt', 'updatedAt', 'name'])
+        && (!('name' in request.resource.data)
+          || validText(request.resource.data.name, 60))
+        && validCategory(request.resource.data.category)
+        && validText(request.resource.data.question, 2000)
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.createdAt == request.time
+        && stamped(request.resource.data);
+      allow update: if request.auth != null
+        && changesOnly(['status', 'updatedAt'])
+        && stamped(request.resource.data)
+        && ((resource.data.uid == request.auth.uid
+              && request.resource.data.status == 'waiting')
+          || (isStaff() && request.resource.data.status
+              in ['waiting', 'consulting', 'answered']
+            // A late "seen" must not undo an answer.
+            && !(resource.data.status == 'answered'
+              && request.resource.data.status == 'consulting')));
+      allow delete: if isOwner(resource.data.uid);
+
+      // Never edited. The owner deletes all of them with the account.
+      match /messages/{mid} {
+        function validMessage(data) {
+          return data.keys().hasOnly(
+              ['from', 'author', 'text', 'createdAt', 'reference'])
+            && data.author == request.auth.uid
+            && validText(data.text, 4000)
+            && data.createdAt == request.time
+            && (data.from == 'user'
+              ? !('reference' in data) && ownsThread()
+              : data.from == 'staff'
+                && (!('reference' in data)
+                  || (data.reference is string && data.reference.size() <= 500))
+                && isStaff()
+                && exists(path()));
+        }
+
+        allow read: if ownsThread() || isStaff();
+        allow create: if request.auth != null
+          && validMessage(request.resource.data);
+        allow delete: if ownsThread();
+      }
+    }
+
+    function validFaq(data) {
+      return data.keys().hasOnly(['category', 'question', 'answer',
+          'reference', 'explanation', 'updatedAt', 'updatedBy'])
+        && validCategory(data.category)
+        && validText(data.question, 2000)
+        && validText(data.answer, 4000)
+        && data.reference is string && data.reference.size() <= 500
+        && data.explanation is string && data.explanation.size() <= 4000
+        && data.updatedBy == request.auth.uid
+        && stamped(data);
+    }
+
+    match /faq/{id} {
+      allow read: if true;
+      allow create, update: if isStaff() && validFaq(request.resource.data);
+      allow delete: if isStaff();
+    }
+
     // Roles are set by hand in the Firebase console, never from an app.
     match /roles/{uid} {
       allow get: if isOwner(uid);

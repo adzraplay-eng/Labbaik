@@ -30,6 +30,28 @@ abstract interface class AccountCloud {
   /// piece is missing or cannot be fetched.
   Future<Uint8List> file(String fileId, int parts);
 
+  /// [uid]'s questions by id, now and on every change. Times are [DateTime].
+  Stream<Map<String, Day>> consultations(String uid);
+
+  /// The messages of one question by id.
+  Stream<Map<String, Day>> messages(String consultationId);
+
+  /// The public FAQ by id.
+  Stream<Map<String, Day>> faq();
+
+  /// Sends a new question, anonymous when [name] is blank. Throws without the
+  /// server; nothing is queued.
+  Future<void> ask(
+    String uid,
+    String category,
+    String question, {
+    String? name,
+  });
+
+  /// Adds the asker's follow-up and sets the question back to waiting. Throws
+  /// without the server.
+  Future<void> reply(String uid, String consultationId, String text);
+
   /// Removes everything stored for [uid]. Needs the server.
   Future<void> deleteAll(String uid);
 }
