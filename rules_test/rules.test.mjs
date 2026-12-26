@@ -400,6 +400,8 @@ test('a consultant replies and changes the status', async () => {
     updateDoc(thread(sari()), { updatedAt: serverTimestamp(), ...data });
   await assertSucceeds(change({ status: 'consulting' }));
   await assertSucceeds(change({ status: 'answered' }));
+  // An answered question is not merely "seen" again.
+  await assertFails(change({ status: 'consulting' }));
   await assertFails(change({ status: 'closed' }));
   await assertFails(change({ question: 'Lain' }));
   await assertFails(change({ uid: 'sari' }));

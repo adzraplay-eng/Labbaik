@@ -1,7 +1,7 @@
 // The Konsultasi and FAQ panels, for Rohis members and admins. firestore.rules
 // decides what they may do.
 import {
-  addDoc, collection, deleteDoc, doc, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc,
+  addDoc, collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, updateDoc,
 } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 
 // Text is always added as text, never as HTML.
@@ -95,6 +95,8 @@ function questions(db, user) {
   let openId = null;
   let stop = () => {};
   let refused = null;
+  // "Seen" writes still on their way, by question.
+  const seeing = new Map();
   // The asker's message ids in the open thread: null until loaded. firstLoad
   // resolves with the first ones.
   let askerIds = null;
@@ -104,19 +106,26 @@ function questions(db, user) {
 
   const current = () => items.find((item) => item.id === openId);
 
-  // Seen by staff: a waiting question on screen becomes consulting.
-  async function markSeen() {
+  // Seen by staff: a waiting question on screen becomes consulting. A
+  // transaction, because a plain write queued on bad Wi-Fi would land later on
+  // top of an answer or a follow-up.
+  function markSeen() {
     const item = current();
     // Not while the tab is hidden or another panel is shown.
     if (document.visibilityState !== 'visible' || !$('thread').checkVisibility()) return;
-    if (item?.status !== 'waiting' || item.id === refused || !navigator.onLine) return;
-    try {
-      await updateDoc(doc(list, item.id), { status: 'consulting', updatedAt: serverTimestamp() });
-    } catch {
-      // A refused write snaps back to waiting: do not try again and again.
+    if (item?.status !== 'waiting' || item.id === refused || seeing.has(item.id) || !navigator.onLine) return;
+    const ref = doc(list, item.id);
+    seeing.set(item.id, runTransaction(db, async (transaction) => {
+      const data = (await transaction.get(ref)).data();
+      // Changed since it was drawn: the next snapshot tries again.
+      if (data?.status !== 'waiting' || !data.updatedAt.isEqual(item.updatedAt)) return;
+      transaction.update(ref, { status: 'consulting', updatedAt: serverTimestamp() });
+    }).catch((error) => {
+      // A dropped connection may be tried again, a refusal not.
+      if (error.code !== 'permission-denied') return;
       refused = item.id;
       say('Status tidak bisa diubah.');
-    }
+    }).finally(() => seeing.delete(item.id)));
   }
 
   function renderList() {
@@ -191,16 +200,6 @@ function questions(db, user) {
     $('thread').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  // The question's time once our own "seen" write is on the server. Until then
-  // it is this computer's guess, which would look like a new message.
-  const serverTime = (id) => new Promise((done, fail) => {
-    const unsubscribe = onSnapshot(doc(list, id), { includeMetadataChanges: true }, (snapshot) => {
-      if (snapshot.metadata.hasPendingWrites) return;
-      unsubscribe();
-      done(snapshot.data()?.updatedAt);
-    }, fail);
-  });
-
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const id = openId;
@@ -212,8 +211,10 @@ function questions(db, user) {
     const known = askerIds ?? firstLoad;
     save(form, async () => {
       const before = new Set(await known);
-      // What is on screen now. confirm() holds back new data, so read it first.
-      const seen = await serverTime(id);
+      // Our own "seen" write first, or its time would look like a new message.
+      await seeing.get(id);
+      // What is there now. confirm() holds back new data, so read it first.
+      const seen = (await getDocFromServer(doc(list, id))).data()?.updatedAt;
       // A follow-up during that wait hides behind our own "seen" time.
       const latest = fromAsker(await getDocsFromServer(collection(list, id, 'messages')));
       // Never ask over another question.

@@ -436,3 +436,38 @@ test('a thread on a panel that is not shown is not marked seen', async () => {
   await js(`location.hash = 'konsultasi'`);
   await eventually(async () => (await question('tersembunyi')).status === 'consulting', 'seen once shown');
 });
+
+// Someone else writes, and the same task then shows the tab for a moment, so
+// "seen" runs on a screen that has not heard of it ("Bearer owner" skips rules).
+const writeThenGlance = (qid, state) => js(`(() => {
+  const x = new XMLHttpRequest();
+  x.open('PATCH', 'http://127.0.0.1:8080/v1/projects/demo-labbaik/databases/(default)/documents/consultations/${qid}?updateMask.fieldPaths=status&updateMask.fieldPaths=updatedAt', false);
+  x.setRequestHeader('Authorization', 'Bearer owner');
+  x.send(JSON.stringify({ fields: {
+    status: { stringValue: '${state}' }, updatedAt: { timestampValue: new Date().toISOString() },
+  } }));
+  ${unhide}
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+  return x.status;
+})()`);
+
+for (const [name, qid, state] of [
+  ['"seen" does not overwrite an answer from another staff', 'dijawab-orang', 'answered'],
+  ['"seen" does not mark a follow-up that is not on screen yet', 'susulan-sembunyi', 'waiting'],
+]) {
+  test(name, async () => {
+    await js(`location.hash = 'konsultasi'`);
+    await newQuestion(qid);
+    await hide();
+    await openQuestion(qid);
+    await sleep(1000);
+    assert.equal(await writeThenGlance(qid, state), 200);
+    await sleep(1500);
+    assert.equal((await question(qid)).status, state);
+    await js(unhide);
+    // The failed check is not a refusal: the follow-up, now on screen, counts.
+    if (state === 'waiting') {
+      await eventually(async () => (await question(qid)).status === 'consulting', 'seen at the next look');
+    }
+  });
+}

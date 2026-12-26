@@ -204,7 +204,10 @@ service cloud.firestore {
         && ((resource.data.uid == request.auth.uid
               && request.resource.data.status == 'waiting')
           || (isStaff() && request.resource.data.status
-              in ['waiting', 'consulting', 'answered']));
+              in ['waiting', 'consulting', 'answered']
+            // A late "seen" must not undo an answer.
+            && !(resource.data.status == 'answered'
+              && request.resource.data.status == 'consulting')));
       allow delete: if isOwner(resource.data.uid);
 
       // Never edited. The owner deletes all of them with the account.
